@@ -1,0 +1,23 @@
+# Lumio engineering index
+
+Start with [project status](STATUS.md) and the [product requirements](00-project/PRD.md). The [historical baseline](LUMIO_PROJECT_CONTEXT.md) preserves the original planning assumptions in English. Later owner decisions take precedence. Drafts and experiments do not authorize production work.
+
+**Repository language:** English throughout documentation and code. See the [contributor instructions](../AGENTS.md).
+
+| Topic | Reference |
+|---|---|
+| Release scope | [Owner decisions](00-project/SCOPE.md) records all 40 answers and their delivery stages. |
+| Policies | [Audience and lifecycle design](02-architecture/POLICIES.md) covers ratings, channels, language, and retention. |
+| Viewing experience | [Discovery and continuous viewing](07-frontend/PRODUCT_DIRECTION.md) defines home layouts, channels, and proposed interaction rules. |
+| Domain | [Domain model](03-domain/DOMAIN_MODEL.md) defines ownership and stable identities. [Transitions](03-domain/TRANSITIONS.md) describes transaction and recovery rules. |
+| Design review | [Domain review](specifications/DOMAIN_REVIEW.md) maps requirements to tests and database design inputs. |
+| Commerce | [Transactions and entitlements](03-domain/COMMERCE.md) covers individual titles, collections, subscriptions, memberships, points, and manual settlement. |
+| Acceptance | [Business scenarios](specifications/BUSINESS.md) covers submissions, purchases, playback, and settlement. |
+| Architecture | [High-level design](02-architecture/HLD.md) defines ownership, trust boundaries, publication, and playback checks. |
+| Security | [Threat model](06-security/THREAT_MODEL.md) lists risks, proposed owners, tests, and residual exposure. |
+| Capacity | [Capacity model](11-budget/CAPACITY.md) estimates import, growth, encoding, and moderation workloads. |
+| Research | [Feasibility](01-research/FEASIBILITY.md) records framework, distribution, pricing, and local findings. |
+| Delivery | [Week one](specifications/WEEK_01.md) defines isolated experiments, dependencies, and acceptance criteria. |
+| Decisions | [ADR register](adr/README.md) lists alternatives and evidence required. |
+
+OQ and SEC retain the baseline numbering. REQ identifies a requirement, DES a design hypothesis, TASK a work item, and TEST an acceptance test.
