@@ -5,6 +5,7 @@ from pathlib import Path
 
 MATRIX = Path(__file__).resolve().parents[2] / 'docs/06-security/ACTIONS.csv'
 ROLES = {
+    'entry': {'visitor'},
     'audience': {'guest', 'account'},
     'personal': {'account'},
     'channel': {'owner', 'editor', 'publisher', 'moderator', 'designer', 'finance', 'analyst'},
@@ -12,6 +13,7 @@ ROLES = {
     'service': {'worker', 'publisher', 'edge', 'key_service', 'payment_adapter', 'fulfillment', 'archiver'},
 }
 BASE = {
+    'entry': {'request_bound', 'abuse_limits'},
     'audience': {'active'},
     'personal': {'active'},
     'channel': {'active', 'current_member', 'same_channel'},
@@ -25,7 +27,9 @@ draft_scope revision_current reason price_bounds delegable owner_retained saniti
 post_policy aggregate_only financial_projection assigned review_scope independent
 evidence assessed frozen payment_proof restricted_fields queue_scope job_binding
 manifest object_scope publication_ready delivery_scope verified_event funded
-matching_effect due no_hold version_match
+matching_effect due no_hold version_match guest_policy method_allowed challenge_bound
+login_proof recovery_proof account_allowed recent_auth author reservation_bound
+reservation_open verified_source declarations revision_bound quote_current cash_only points_only
 """.split())
 with MATRIX.open(encoding='utf-8', newline='') as stream:
     ROWS = list(csv.DictReader(stream))
@@ -116,8 +120,42 @@ class AuthorizationChecks(unittest.TestCase):
         for action, realm, role, resource, result in cases:
             self.assertEqual(decide(action, realm, role, resource, all_true), result, action)
 
+    def test_entry_and_tender_separation(self):
+        facts = dict.fromkeys(CHECKS.union(*BASE.values()), True)
+        for action, missing in [('identity.exchange', 'login_proof'),
+                                ('recovery.finish', 'recovery_proof')]:
+            self.assertEqual(decide(action, 'entry', 'visitor', 'challenge',
+                                    {**facts, missing: False}), 'deny')
+        for action, realm, role, target in [
+            ('order.create', 'entry', 'visitor', 'quote'),
+            ('session.revoke_all', 'audience', 'guest', 'account_session'),
+            ('upload.complete', 'channel', 'analyst', 'reservation'),
+            ('revision.submit', 'staff', 'reviewer', 'submission'),
+        ]:
+            self.assertEqual(decide(action, realm, role, target, facts), 'deny')
+        for cash in (True, False):
+            guards = dict(facts, cash_only=cash, points_only=not cash)
+            for action, target, allowed in [('order.create', 'quote', cash),
+                                            ('checkout.confirm', 'order', cash),
+                                            ('points.spend', 'wallet', not cash)]:
+                result = decide(action, 'personal', 'account', target, guards)
+                self.assertEqual(result, 'allow' if allowed else 'deny')
+
     def test_required_boundaries(self):
         for action, realm, role, resource, guard in [
+            ('guest.start', 'entry', 'visitor', 'guest', 'abuse_limits'),
+            ('identity.exchange', 'entry', 'visitor', 'challenge', 'login_proof'),
+            ('recovery.finish', 'entry', 'visitor', 'challenge', 'recovery_proof'),
+            ('session.revoke_all', 'personal', 'account', 'account_session', 'recent_auth'),
+            ('submission.edit', 'channel', 'owner', 'submission', 'author'),
+            ('upload.complete', 'channel', 'editor', 'reservation', 'reservation_open'),
+            ('upload.status', 'channel', 'owner', 'reservation', 'reservation_bound'),
+            ('revision.submit', 'channel', 'editor', 'submission', 'verified_source'),
+            ('processing.status', 'channel', 'editor', 'revision', 'revision_bound'),
+            ('quote.create', 'personal', 'account', 'offer', 'eligible_offer'),
+            ('order.create', 'personal', 'account', 'quote', 'cash_only'),
+            ('checkout.confirm', 'personal', 'account', 'order', 'quote_current'),
+            ('points.spend', 'personal', 'account', 'wallet', 'points_only'),
             ('order.read', 'personal', 'account', 'order', 'self'),
             ('points.spend', 'personal', 'account', 'wallet', 'uncovered'),
             ('points.tip', 'personal', 'account', 'wallet', 'confirmed'),
