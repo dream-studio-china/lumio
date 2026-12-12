@@ -1,0 +1,222 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/instrument-sans/wght-italic.css';
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+
+/* Direction variants: da = A, dark cinema catalog; db = B, light editorial catalog. */
+@custom-variant da (&:where([data-direction='a'], [data-direction='a'] *));
+@custom-variant db (&:where([data-direction='b'], [data-direction='b'] *));
+@custom-variant reduced (@media (prefers-reduced-motion: reduce));
+/* Phones held sideways and other short viewports. */
+@custom-variant short (@media (max-height: 520px));
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-positive: var(--c-positive);
+  --color-positive-soft: var(--c-positive-soft);
+  --color-warn: var(--c-warn);
+  --color-stage: var(--c-stage);
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--f-display);
+  --radius-card: var(--r-card);
+  --radius-control: var(--r-control);
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-direction='a'] {
+  color-scheme: dark;
+  --c-canvas: #0c0d10;
+  --c-surface: #15171b;
+  --c-raised: #1d2026;
+  --c-line: rgb(255 255 255 / 0.08);
+  --c-line-strong: rgb(255 255 255 / 0.18);
+  --c-ink: #edebe6;
+  --c-muted: #a6a5ab;
+  --c-faint: #85858d;
+  --c-accent: #f4b740;
+  --c-accent-ink: #1a1205;
+  --c-accent-soft: rgb(244 183 64 / 0.14);
+  --c-positive: #6fd7a3;
+  --c-positive-soft: rgb(111 215 163 / 0.12);
+  --c-warn: #ff8a73;
+  --c-stage: #000000;
+  --f-display: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --r-card: 6px;
+  --r-control: 999px;
+}
+
+[data-direction='b'] {
+  color-scheme: light;
+  --c-canvas: #f3efe7;
+  --c-surface: #faf8f3;
+  --c-raised: #ffffff;
+  --c-line: rgb(26 23 20 / 0.11);
+  --c-line-strong: rgb(26 23 20 / 0.28);
+  --c-ink: #1a1714;
+  --c-muted: #554e46;
+  --c-faint: #6b6359;
+  --c-accent: #c23e22;
+  --c-accent-ink: #ffffff;
+  --c-accent-soft: rgb(194 62 34 / 0.1);
+  --c-positive: #2c6e48;
+  --c-positive-soft: rgb(44 110 72 / 0.1);
+  --c-warn: #b3261e;
+  --c-stage: #14110e;
+  --f-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --r-card: 3px;
+  --r-control: 4px;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fraunces optical sizing and softness give the editorial direction its voice. */
+@utility display-b {
+  font-family: 'Fraunces Variable', ui-serif, Georgia, serif;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50, 'WONK' 0;
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Over video the focus ring must stay visible regardless of direction. */
+.on-stage :focus-visible {
+  outline-color: #ffffff;
+  box-shadow: 0 0 0 4px rgb(0 0 0 / 0.55);
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+dialog {
+  color: inherit;
+}
+
+@utility scrim-bottom {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.38) 45%, transparent);
+}
+@utility scrim-top {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent);
+}
+
+/* Paper glass used by direction B over video. */
+@utility paper-glass {
+  background: rgb(250 248 243 / 0.9);
+  color: #1a1714;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+@utility ink-glass {
+  background: rgb(12 13 16 / 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq > span {
+  animation: eq 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq > span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq > span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.28s var(--ease-out) both;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.12) translate(-1.5%, -1%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
