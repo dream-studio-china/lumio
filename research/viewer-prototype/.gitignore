@@ -1,5 +1,4 @@
 node_modules/
 dist/
-# Generated synthetic clips and stills (reproduce with `npm run media`)
-public/media/
+# Rendered shots and intermediate frames (reproduce with `npm run media`)
 .cache/
