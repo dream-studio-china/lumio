@@ -48,7 +48,7 @@ Next, review physical storage and transactional guards for findings A and D agai
 
 ## TASK-28 first change review
 
-**Proposed, not approved.** Review the [owner-scoped foundation](IMPLEMENTATION.md#task-28--core-foundation) against evidence snapshot `9021fa8`. The owner accepted the containerized database prerequisite and deferred all business operations. Neither decision authorizes production code. This review covers REQ-04 and REQ-11, DES-27 and DES-28 only.
+**Proposed, not approved.** Review the [owner-scoped foundation](IMPLEMENTATION.md#task-28--core-foundation) using the [checklists and review record](TASK_28_HANDOFF.md) for snapshot `a98cd78`, including the earlier `9021fa8` evidence. The owner accepted the containerized database prerequisite and deferred all business operations. Neither decision authorizes production code. This review covers REQ-04 and REQ-11, DES-27 and DES-28 only.
 
 | Review question | Proposed boundary and acceptance check |
 |---|---|

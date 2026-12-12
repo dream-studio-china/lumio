@@ -1,8 +1,10 @@
-# Lumio project status · 2026-12-12
+# Lumio project status · 2026-12-13
 
 **Draft. Isolated experiments can proceed. Production development has not started.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
 
 ## Phase 1 · Foundation prerequisites
+
+The [independent review handoff](specifications/TASK_28_HANDOFF.md) targets evidence revision `a98cd78`. Both reviewer records and the subsequent owner decision are pending.
 
 The owner [limited TASK-28 to the foundation](specifications/IMPLEMENTATION.md#task-28--core-foundation) and accepted the [PostgreSQL 18.7 container results](../research/laravel-go/phase1-postgres.md) for the database prerequisite. Business routes, generated clients and real credential integration remain deferred. The [first change review](specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review) lists the proposed boundaries, failure checks, rollback and pending decisions.
 
