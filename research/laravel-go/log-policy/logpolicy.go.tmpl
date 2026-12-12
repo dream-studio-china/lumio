@@ -1,0 +1,292 @@
+// Package logpolicy is an isolated research fixture for a fail-closed,
+// constructed request log. It is copied to a disposable module by run.sh and
+// is not production code, a Laravel Go adapter or a bootstrap.
+//
+// The handler ignores slog messages, attributes, groups, source information
+// and caller-provided values. It emits only time, level, event, status and the
+// server-generated request ID. Trusted values arrive through an unexported
+// context key set by LogRequest, so reserved names inherited through
+// slog.With or nested slog.Group values cannot spoof output fields.
+package logpolicy
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"regexp"
+	"sync"
+	"time"
+)
+
+const (
+	EventCompleted = "request.completed"
+	EventFailed    = "request.failed"
+	EventPanic     = "request.panic"
+)
+
+var (
+	// ErrInvalidRecord is returned when trusted record data is missing or
+	// outside the fixed event, level, status, ID or time policy.
+	ErrInvalidRecord = errors.New("logpolicy: invalid record")
+	// ErrSink is returned when the configured sink fails. The underlying
+	// writer error is deliberately not included because it may contain data
+	// copied from a request, error or panic.
+	ErrSink = errors.New("logpolicy: sink failure")
+
+	requestIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+)
+
+// RequestRecord is trusted application data. It must never be built directly
+// from a request header, query, cookie, body, error text or panic value.
+type RequestRecord struct {
+	Level     slog.Level
+	Event     string
+	Status    int
+	RequestID string
+}
+
+type requestRecordKey struct{}
+
+func withRequestRecord(ctx context.Context, rec RequestRecord) context.Context {
+	return context.WithValue(ctx, requestRecordKey{}, rec)
+}
+
+// NewRequestID returns a fresh 128-bit lowercase hex identifier. Requests do
+// not get to choose or preserve this value.
+func NewRequestID() (string, error) {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", errors.New("logpolicy: request id entropy unavailable")
+	}
+	return hex.EncodeToString(raw[:]), nil
+}
+
+// New returns a logger that writes constructed records to sink. A nil sink is
+// rejected. There is no stderr, file or default-logger fallback.
+func New(sink io.Writer) (*slog.Logger, error) {
+	h, err := NewHandler(sink)
+	if err != nil {
+		return nil, err
+	}
+	return slog.New(h), nil
+}
+
+// NewHandler returns a handler that constructs records from trusted context
+// data only.
+func NewHandler(sink io.Writer) (*Handler, error) {
+	if sink == nil {
+		return nil, errors.New("logpolicy: nil sink")
+	}
+	return &Handler{sink: sink}, nil
+}
+
+// Handler is a fail-closed slog.Handler. It does not inspect r.Message,
+// r.Attrs, r.PC or any groups supplied through WithAttrs/WithGroup.
+type Handler struct {
+	mu   sync.Mutex
+	sink io.Writer
+}
+
+// Enabled permits info and above. Invalid levels are rejected in Handle.
+func (h *Handler) Enabled(_ context.Context, level slog.Level) bool {
+	return level >= slog.LevelInfo
+}
+
+// WithAttrs drops inherited attributes. Returning the same handler makes the
+// drop explicit: no attribute, including a reserved field name, is retained.
+func (h *Handler) WithAttrs(_ []slog.Attr) slog.Handler {
+	return h
+}
+
+// WithGroup drops inherited groups for the same reason.
+func (h *Handler) WithGroup(_ string) slog.Handler {
+	return h
+}
+
+// Handle validates trusted data, constructs exactly one flat record and writes
+// it as one newline-terminated JSON object. Arbitrary messages, attributes,
+// groups, source locations, stacks and error values are never emitted.
+func (h *Handler) Handle(ctx context.Context, r slog.Record) error {
+	rec, ok := ctx.Value(requestRecordKey{}).(RequestRecord)
+	if !ok {
+		return fmt.Errorf("%w: missing trusted record", ErrInvalidRecord)
+	}
+	if r.Level != rec.Level {
+		return fmt.Errorf("%w: level mismatch", ErrInvalidRecord)
+	}
+	if err := validate(rec, r.Time); err != nil {
+		return err
+	}
+
+	// This struct is the complete output shape. Adding a field here is the
+	// only way to add a JSON key.
+	out := struct {
+		Time      string `json:"time"`
+		Level     string `json:"level"`
+		Event     string `json:"event"`
+		Status    int    `json:"status"`
+		RequestID string `json:"request_id"`
+	}{
+		Time:      r.Time.UTC().Format(time.RFC3339Nano),
+		Level:     levelName(rec.Level),
+		Event:     rec.Event,
+		Status:    rec.Status,
+		RequestID: rec.RequestID,
+	}
+
+	line, err := json.Marshal(out)
+	if err != nil {
+		return errors.New("logpolicy: record encoding unavailable")
+	}
+	line = append(line, '\n')
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	n, err := h.sink.Write(line)
+	if err != nil {
+		return fmt.Errorf("%w", ErrSink)
+	}
+	if n != len(line) {
+		return fmt.Errorf("%w: short write", ErrSink)
+	}
+	return nil
+}
+
+// LogRequest sends a trusted record through a real slog.Logger. The handler
+// error is intentionally discarded by slog; no fallback logger is invoked.
+func LogRequest(ctx context.Context, logger *slog.Logger, rec RequestRecord) {
+	if logger == nil {
+		return
+	}
+	ctx = withRequestRecord(ctx, rec)
+	logger.Log(ctx, rec.Level, "request")
+}
+
+func validate(rec RequestRecord, at time.Time) error {
+	if at.IsZero() {
+		return fmt.Errorf("%w: zero time", ErrInvalidRecord)
+	}
+	if !requestIDPattern.MatchString(rec.RequestID) {
+		return fmt.Errorf("%w: request id", ErrInvalidRecord)
+	}
+
+	switch rec.Event {
+	case EventCompleted:
+		if rec.Level != slog.LevelInfo {
+			return fmt.Errorf("%w: completed level", ErrInvalidRecord)
+		}
+		if rec.Status != http.StatusOK &&
+			rec.Status != http.StatusCreated &&
+			rec.Status != http.StatusNoContent {
+			return fmt.Errorf("%w: completed status", ErrInvalidRecord)
+		}
+	case EventFailed:
+		if rec.Level != slog.LevelError {
+			return fmt.Errorf("%w: failed level", ErrInvalidRecord)
+		}
+		if !allowedFailureStatus[rec.Status] {
+			return fmt.Errorf("%w: failed status", ErrInvalidRecord)
+		}
+	case EventPanic:
+		if rec.Level != slog.LevelError {
+			return fmt.Errorf("%w: panic level", ErrInvalidRecord)
+		}
+		if rec.Status != http.StatusInternalServerError {
+			return fmt.Errorf("%w: panic status", ErrInvalidRecord)
+		}
+	default:
+		return fmt.Errorf("%w: event", ErrInvalidRecord)
+	}
+	return nil
+}
+
+func levelName(level slog.Level) string {
+	switch level {
+	case slog.LevelInfo:
+		return "info"
+	case slog.LevelError:
+		return "error"
+	default:
+		return ""
+	}
+}
+
+var allowedFailureStatus = map[int]bool{
+	http.StatusBadRequest:            true,
+	http.StatusUnauthorized:          true,
+	http.StatusForbidden:             true,
+	http.StatusNotFound:              true,
+	http.StatusConflict:              true,
+	http.StatusRequestEntityTooLarge: true,
+	http.StatusUnsupportedMediaType:  true,
+	http.StatusUnprocessableEntity:   true,
+	http.StatusTooManyRequests:       true,
+	http.StatusInternalServerError:   true,
+	http.StatusServiceUnavailable:    true,
+}
+
+// Ingress is an in-memory HTTP entry point used only by the experiment. It
+// creates a fresh ID, ignores every caller-supplied identifier, recovers
+// panics without logging the panic value and always correlates a generic
+// failure body with the log record.
+func Ingress(logger *slog.Logger, operation func(context.Context) error) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := NewRequestID()
+		if err != nil {
+			// No caller-supplied ID is substituted.
+			http.Error(w, "internal_error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("X-Request-Id", id)
+
+		status := http.StatusNoContent
+		event := EventCompleted
+		level := slog.LevelInfo
+
+		func() {
+			defer func() {
+				if recover() != nil {
+					status = http.StatusInternalServerError
+					event = EventPanic
+					level = slog.LevelError
+				}
+			}()
+			if err := operation(r.Context()); err != nil {
+				status = http.StatusInternalServerError
+				event = EventFailed
+				level = slog.LevelError
+			}
+		}()
+
+		if logger != nil {
+			LogRequest(r.Context(), logger, RequestRecord{
+				Level:     level,
+				Event:     event,
+				Status:    status,
+				RequestID: id,
+			})
+		}
+
+		if status == http.StatusNoContent {
+			w.WriteHeader(status)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(struct {
+			Error         string `json:"error"`
+			CorrelationID string `json:"correlation_id"`
+		}{
+			Error:         "internal_error",
+			CorrelationID: id,
+		})
+	})
+}

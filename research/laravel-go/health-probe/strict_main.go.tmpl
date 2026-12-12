@@ -1,0 +1,151 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/console"
+)
+
+// This is the strict variant's entry point. It is copied over main.go in a
+// disposable starter copy. It keeps the framework's health implementation and
+// wraps the whole App in an outermost in-process guard, because the framework
+// has no option that makes the kernel health check GET-only or removes the
+// debug reload path from dispatch. All allowed requests reach the framework;
+// this program does not fork or mock it.
+func main() {
+	if err := run(); err != nil {
+		var refused refusal
+		if errors.As(err, &refused) {
+			fmt.Fprintf(os.Stderr, "strict: refused: %s\n", refused.code)
+		} else {
+			fmt.Fprintln(os.Stderr, "strict: startup failed")
+		}
+		os.Exit(1)
+	}
+}
+
+type refusal struct{ code string }
+
+func (r refusal) Error() string { return r.code }
+
+func refuse(code string) error { return refusal{code} }
+
+func run() error {
+	// No alternate CLI path, listener flag, or serve command is accepted.
+	if len(os.Args) != 1 {
+		return refuse("arguments")
+	}
+
+	app, err := laravel.New(laravel.Options{
+		Configure: func(cfg *config.Config, _ *config.Env) {
+			// Remove every servable local-disk mount while keeping the storage
+			// service valid. This is framework configuration, not a route-table
+			// edit. The starter public directory remains present to prove that
+			// the guard, not an empty directory, denies the seeded asset.
+			cfg.Filesystems.Disks = map[string]config.Disk{
+				"strict": config.LocalDisk{Root: "/tmp", Mount: ""},
+			}
+			cfg.Filesystems.Default = "strict"
+		},
+		Routes: laravel.Routes{Health: "/up"},
+	})
+	if err != nil {
+		// Do not print the framework's raw error: it can include configuration
+		// values, paths, or host information.
+		return refuse("framework startup")
+	}
+	defer app.Close()
+
+	cfg := app.Config()
+	if cfg.App.Debug {
+		return refuse("debug")
+	}
+	if !loopback(cfg.Server.Host) {
+		return refuse("non-loopback")
+	}
+
+	// Inventory-only diagnostic. It starts no listener and is not an HTTP
+	// bypass; the normal path always uses the guard below.
+	if os.Getenv("PROBE_INVENTORY") == "1" {
+		if err := app.Call(context.Background(), console.New(nil, os.Stdout, os.Stderr), "route:list", "--json"); err != nil {
+			return refuse("inventory")
+		}
+		return nil
+	}
+
+	addr := net.JoinHostPort(cfg.Server.Host, strconv.Itoa(cfg.Server.Port))
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return refuse("listen")
+	}
+	defer listener.Close()
+	if tcp, ok := listener.Addr().(*net.TCPAddr); !ok || !tcp.IP.IsLoopback() {
+		return refuse("non-loopback")
+	}
+
+	server := &http.Server{
+		Handler:                      guard(app),
+		ReadHeaderTimeout:            10 * time.Second,
+		IdleTimeout:                  2 * time.Minute,
+		ErrorLog:                     slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+		DisableGeneralOptionsHandler: true,
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	fmt.Fprintln(os.Stderr, "strict server listening")
+
+	select {
+	case err := <-served:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return refuse("serve")
+		}
+		return nil
+	case <-ctx.Done():
+	}
+
+	shutdown, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(shutdown); err != nil {
+		return refuse("shutdown")
+	}
+	return nil
+}
+
+// guard permits exactly the raw request target GET /up and forwards it to the
+// framework App, whose configured Health path answers it. Decoded URL paths
+// are insufficient: /%75p decodes to /up, and /up?x=1 has a non-exact target.
+// Every other method and target is an empty 404 with no redirect, Allow
+// header, or response data. The server disables the general OPTIONS handler so
+// OPTIONS * reaches this guard.
+func guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.RequestURI == "/up" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.WriteHeader(http.StatusNotFound)
+	})
+}
+
+func loopback(host string) bool {
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}

@@ -6,6 +6,8 @@ For TASK-28, see the [database suite](phase0-database.md), [Chrome navigation pr
 
 Phase 1 adds the [PostgreSQL 18.7 rerun](phase1-postgres.md) and the [starter middleware and logging probe](phase1-runtime.md). The middleware uses synthetic authority data, not the PostgreSQL fixture. The default logging control intentionally exposes synthetic failure markers; never use real credentials or forward its captures to a log collector.
 
+For the [first change review](../../docs/specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review), compare the [minimal and guarded health servers](health-probe/README.md) and inspect the separate [structured logging tests](log-policy/README.md). The strict server does not use the experimental log handler.
+
 ## Findings
 
 On macOS arm64, Go 1.27.5 built the framework root, PostgreSQL driver, queue and workflow packages at [go.laravel.com v0.3.0](https://github.com/laravel/go-framework/tree/v0.3.0). The [module](go.mod) and [checksums](go.sum) pin this experiment. Module verification and go vet passed. No application was scaffolded.

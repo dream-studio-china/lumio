@@ -1,0 +1,16 @@
+package bootstrap
+
+import laravel "go.laravel.com"
+
+// Options keeps the application bootstrap minimal: no web, API, channel,
+// sample, command, job, listener, schedule, seeder, migration, service, or
+// database driver registration. /up is the only application route.
+//
+// Routing still receives the framework's default local-disk mounts and the
+// starter's public directory. The probe records those effective defaults
+// instead of hiding them or changing the boundary under test.
+func Options() laravel.Options {
+	return laravel.Options{
+		Routes: laravel.Routes{Health: "/up"},
+	}
+}

@@ -1,0 +1,1354 @@
+package logpolicy
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"regexp"
+	"runtime/debug"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// memorySink is an in-memory writer with a mutex so the concurrency test can
+// inspect complete, non-interleaved log lines without a live collector.
+type memorySink struct {
+	mu     sync.Mutex
+	buf    bytes.Buffer
+	writes int
+}
+
+func (s *memorySink) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.writes++
+	return s.buf.Write(p)
+}
+
+func (s *memorySink) Bytes() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]byte(nil), s.buf.Bytes()...)
+}
+
+func (s *memorySink) Writes() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.writes
+}
+
+type failingSink struct {
+	calls int
+	err   error
+}
+
+func (s *failingSink) Write([]byte) (int, error) {
+	s.calls++
+	return 0, s.err
+}
+
+type shortSink struct {
+	mu    sync.Mutex
+	buf   bytes.Buffer
+	calls int
+}
+
+func (s *shortSink) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.calls++
+	n := len(p) - 1
+	if n < 0 {
+		n = 0
+	}
+	if n > 0 {
+		_, _ = s.buf.Write(p[:n])
+	}
+	return n, nil
+}
+
+func (s *shortSink) Bytes() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]byte(nil), s.buf.Bytes()...)
+}
+
+func (s *shortSink) Calls() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.calls
+}
+
+const childModeEnv = "LUMIO_LOG_POLICY_CHILD_MODE"
+
+type recordingHandler struct {
+	calls atomic.Int64
+}
+
+func (h *recordingHandler) Enabled(context.Context, slog.Level) bool { return true }
+
+func (h *recordingHandler) Handle(context.Context, slog.Record) error {
+	h.calls.Add(1)
+	return nil
+}
+
+func (h *recordingHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h *recordingHandler) WithGroup(string) slog.Handler      { return h }
+
+type testContextKey struct{}
+type forgedContextKey struct{}
+
+// testRequestIDPattern is deliberately duplicated so a change to the
+// production pattern cannot make the validator accept a different format.
+var testRequestIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+func TestFixedEventCodes(t *testing.T) {
+	cases := []struct {
+		got  string
+		want string
+	}{
+		{EventCompleted, "request.completed"},
+		{EventFailed, "request.failed"},
+		{EventPanic, "request.panic"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("event code=%q, want %q", tc.got, tc.want)
+		}
+	}
+}
+
+func freshCanary(t *testing.T, label string) string {
+	t.Helper()
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		t.Fatalf("generate canary: %v", err)
+	}
+	return "canary-" + label + "-" + hex.EncodeToString(raw[:])
+}
+
+func mustRequestID(t *testing.T) string {
+	t.Helper()
+	id, err := NewRequestID()
+	if err != nil {
+		t.Fatalf("generate request id: %v", err)
+	}
+	return id
+}
+
+func mustLogger(t *testing.T) (*slog.Logger, *memorySink) {
+	t.Helper()
+	sink := &memorySink{}
+	logger, err := New(sink)
+	if err != nil {
+		t.Fatalf("new logger: %v", err)
+	}
+	return logger, sink
+}
+
+func expectedLevelName(level slog.Level) string {
+	switch level {
+	case slog.LevelInfo:
+		return "info"
+	case slog.LevelError:
+		return "error"
+	default:
+		return ""
+	}
+}
+
+func TestValidRecordsUseExactSchema(t *testing.T) {
+	cases := []struct {
+		name   string
+		event  string
+		level  slog.Level
+		status int
+	}{
+		{"completed-no-content", EventCompleted, slog.LevelInfo, http.StatusNoContent},
+		{"completed-ok", EventCompleted, slog.LevelInfo, http.StatusOK},
+		{"failed-unauthorized", EventFailed, slog.LevelError, http.StatusUnauthorized},
+		{"failed-internal", EventFailed, slog.LevelError, http.StatusInternalServerError},
+		{"panic", EventPanic, slog.LevelError, http.StatusInternalServerError},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logger, sink := mustLogger(t)
+			id := mustRequestID(t)
+			before := time.Now().Add(-time.Second)
+			LogRequest(context.Background(), logger, RequestRecord{
+				Level:     tc.level,
+				Event:     tc.event,
+				Status:    tc.status,
+				RequestID: id,
+			})
+			after := time.Now().Add(time.Second)
+
+			records := parseLogOutput(t, sink.Bytes())
+			if len(records) != 1 {
+				t.Fatalf("want one record, got %d", len(records))
+			}
+			rec := records[0]
+			if rec.Event != tc.event {
+				t.Errorf("event=%q, want %q", rec.Event, tc.event)
+			}
+			if rec.Status != tc.status {
+				t.Errorf("status=%d, want %d", rec.Status, tc.status)
+			}
+			if rec.Level != expectedLevelName(tc.level) {
+				t.Errorf("level=%q, want %q", rec.Level, expectedLevelName(tc.level))
+			}
+			if rec.RequestID != id {
+				t.Errorf("request_id=%q, want %q", rec.RequestID, id)
+			}
+			if rec.Time.Before(before) || rec.Time.After(after) {
+				t.Errorf("time=%s outside test interval [%s, %s]", rec.Time, before, after)
+			}
+		})
+	}
+}
+
+func TestHostileInputsAreDropped(t *testing.T) {
+	logger, sink := mustLogger(t)
+	id := mustRequestID(t)
+	canary := freshCanary(t, "hostile")
+	messageCanary := freshCanary(t, "message")
+	stackCanary := freshCanary(t, "stack")
+	errorCanary := freshCanary(t, "error")
+	panicCanary := freshCanary(t, "panic")
+
+	ctx := withRequestRecord(context.Background(), RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: id,
+	})
+	ctx = context.WithValue(ctx, testContextKey{}, canary)
+	ctx = context.WithValue(ctx, forgedContextKey{}, RequestRecord{
+		Level:     slog.LevelError,
+		Event:     EventPanic,
+		Status:    http.StatusInternalServerError,
+		RequestID: canary,
+	})
+
+	message := fmt.Sprintf(`%s {"request_id":%q,"event":%q,"level":"error"}`, messageCanary, canary, EventPanic)
+	attrs := []slog.Attr{
+		slog.String("request_id", canary),
+		slog.String("request_id", canary+"-duplicate"),
+		slog.String("time", canary),
+		slog.String("level", "error"),
+		slog.String("event", EventPanic),
+		slog.Int("status", http.StatusInternalServerError),
+		slog.String("message", messageCanary),
+		slog.Any("error", errors.New(errorCanary)),
+		slog.String("stack", stackCanary+"\n"+string(debug.Stack())),
+		slog.Any("panic", panicCanary),
+		slog.Group("request_id",
+			slog.String("request_id", canary),
+			slog.String("event", EventPanic),
+		),
+		slog.Group("nested",
+			slog.String("request_id", canary),
+			slog.Group("deeper",
+				slog.Int("status", http.StatusInternalServerError),
+				slog.String("event", EventPanic),
+			),
+		),
+	}
+
+	base := logger.With(
+		"request_id", canary,
+		"event", EventPanic,
+		"status", http.StatusInternalServerError,
+		"level", "error",
+		"time", canary,
+		"message", messageCanary,
+		"stack", stackCanary,
+	)
+	grouped := base.WithGroup("inherited").With(
+		slog.String("request_id", canary),
+		slog.String("stack", stackCanary),
+		slog.Any("error", errors.New(errorCanary)),
+	)
+	grouped.LogAttrs(ctx, slog.LevelInfo, message, attrs...)
+
+	out := sink.Bytes()
+	assertNoCanary(t, "log output", out, canary, messageCanary, stackCanary, errorCanary, panicCanary)
+	records := parseLogOutput(t, out)
+	if len(records) != 1 {
+		t.Fatalf("want one record, got %d", len(records))
+	}
+	rec := records[0]
+	if rec.Event != EventCompleted || rec.Status != http.StatusNoContent || rec.Level != "info" || rec.RequestID != id {
+		t.Fatalf("hostile attrs changed trusted fields: %+v", rec)
+	}
+	for _, forbidden := range []string{"goroutine", "debug.Stack", "runtime/debug", `"source"`, `"stack"`} {
+		if bytes.Contains(out, []byte(forbidden)) {
+			t.Errorf("log output contains forbidden text %q", forbidden)
+		}
+	}
+	assertNoCanaryInValues(t, "log output", out, canary, messageCanary, stackCanary, errorCanary, panicCanary)
+}
+
+func TestIngressCorrelationAndCanaryRejection(t *testing.T) {
+	cases := []struct {
+		name       string
+		operation  func(context.Context, string) error
+		wantStatus int
+		wantEvent  string
+		wantLevel  string
+	}{
+		{
+			name:       "valid",
+			operation:  func(context.Context, string) error { return nil },
+			wantStatus: http.StatusNoContent,
+			wantEvent:  EventCompleted,
+			wantLevel:  "info",
+		},
+		{
+			name: "error",
+			operation: func(_ context.Context, secret string) error {
+				return errors.New(secret)
+			},
+			wantStatus: http.StatusInternalServerError,
+			wantEvent:  EventFailed,
+			wantLevel:  "error",
+		},
+		{
+			name: "panic",
+			operation: func(_ context.Context, secret string) error {
+				panic(secret)
+			},
+			wantStatus: http.StatusInternalServerError,
+			wantEvent:  EventPanic,
+			wantLevel:  "error",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logger, sink := mustLogger(t)
+			forgedA := mustRequestID(t)
+			forgedB := mustRequestID(t)
+			malformed := freshCanary(t, "malformed-id")
+			if !testRequestIDPattern.MatchString(forgedA) || !testRequestIDPattern.MatchString(forgedB) {
+				t.Fatalf("forged request ids are not in server format")
+			}
+			if testRequestIDPattern.MatchString(malformed) {
+				t.Fatalf("malformed request id unexpectedly matches server format")
+			}
+			headerSecret := freshCanary(t, "header")
+			cookieSecret := freshCanary(t, "cookie")
+			querySecret := freshCanary(t, "query")
+			failureSecret := freshCanary(t, "failure")
+
+			handler := Ingress(logger, func(ctx context.Context) error {
+				return tc.operation(ctx, failureSecret)
+			})
+
+			query := url.Values{}
+			query.Add("request_id", forgedA)
+			query.Add("request_id", forgedB)
+			query.Add("request_id", malformed)
+			query.Add("request_id", querySecret)
+			req := httptest.NewRequest(
+				http.MethodPost,
+				"/probe?"+query.Encode(),
+				strings.NewReader(forgedA+"\n"+forgedB+"\n"+malformed),
+			)
+			req.Header.Add("X-Request-Id", forgedA)
+			req.Header.Add("X-Request-Id", forgedB)
+			req.Header.Add("X-Request-Id", malformed)
+			req.Header.Set("Authorization", "Bearer "+headerSecret)
+			req.Header.Set("Cookie", "session="+cookieSecret+"; request_id="+forgedA)
+			req.Header.Set("X-Failure", failureSecret)
+			res := httptest.NewRecorder()
+			handler.ServeHTTP(res, req)
+
+			if res.Code != tc.wantStatus {
+				t.Fatalf("status=%d, want %d", res.Code, tc.wantStatus)
+			}
+			serverID := res.Header().Get("X-Request-Id")
+			if !testRequestIDPattern.MatchString(serverID) {
+				t.Fatalf("server request id %q does not match server format", serverID)
+			}
+			if serverID == forgedA || serverID == forgedB || serverID == malformed {
+				t.Fatalf("server request id reused caller input")
+			}
+
+			if tc.wantStatus == http.StatusNoContent {
+				if res.Body.Len() != 0 {
+					t.Errorf("204 response body=%q, want empty", res.Body.Bytes())
+				}
+			} else {
+				validateErrorBody(t, res.Body.Bytes(), serverID)
+			}
+
+			records := parseLogOutput(t, sink.Bytes())
+			if len(records) != 1 {
+				t.Fatalf("want one log record, got %d", len(records))
+			}
+			rec := records[0]
+			if rec.RequestID != serverID {
+				t.Errorf("log request_id=%q, response request_id=%q", rec.RequestID, serverID)
+			}
+			if rec.Event != tc.wantEvent || rec.Status != tc.wantStatus || rec.Level != tc.wantLevel {
+				t.Errorf("log event/status/level=%s/%d/%s, want %s/%d/%s",
+					rec.Event, rec.Status, rec.Level, tc.wantEvent, tc.wantStatus, tc.wantLevel)
+			}
+
+			canaries := []string{forgedA, forgedB, malformed, headerSecret, cookieSecret, querySecret, failureSecret}
+			assertNoCanary(t, "response body", res.Body.Bytes(), canaries...)
+			for key, values := range res.Header() {
+				for _, value := range values {
+					assertNoCanary(t, "response header "+key, []byte(value), canaries...)
+				}
+			}
+			assertNoCanary(t, "log output", sink.Bytes(), canaries...)
+			assertNoCanaryInValues(t, "log output", sink.Bytes(), canaries...)
+		})
+	}
+}
+
+func TestConcurrentReusedForgedIDs(t *testing.T) {
+	logger, sink := mustLogger(t)
+	forgedA := mustRequestID(t)
+	forgedB := mustRequestID(t)
+	malformed := freshCanary(t, "malformed-concurrent")
+	if !testRequestIDPattern.MatchString(forgedA) || !testRequestIDPattern.MatchString(forgedB) {
+		t.Fatalf("forged request ids are not in server format")
+	}
+	if testRequestIDPattern.MatchString(malformed) {
+		t.Fatalf("malformed request id unexpectedly matches server format")
+	}
+	secret := freshCanary(t, "secret")
+
+	const perMode = 32
+	type mode int
+	const (
+		modeValid mode = iota
+		modeError
+		modePanic
+	)
+	handlers := map[mode]http.Handler{
+		modeValid: Ingress(logger, func(context.Context) error { return nil }),
+		modeError: Ingress(logger, func(context.Context) error { return errors.New(secret) }),
+		modePanic: Ingress(logger, func(context.Context) error { panic(secret) }),
+	}
+
+	type result struct {
+		mode   mode
+		status int
+		id     string
+		body   []byte
+	}
+	total := perMode * 3
+	results := make([]result, total)
+	var wg sync.WaitGroup
+	for i := 0; i < total; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			m := mode(i % 3)
+			query := url.Values{}
+			query.Add("request_id", forgedA)
+			query.Add("request_id", forgedB)
+			query.Add("request_id", malformed)
+			req := httptest.NewRequest(
+				http.MethodPost,
+				"/probe?"+query.Encode(),
+				strings.NewReader(forgedA+" "+forgedB+" "+malformed),
+			)
+			req.Header.Add("X-Request-Id", forgedA)
+			req.Header.Add("X-Request-Id", forgedB)
+			req.Header.Add("X-Request-Id", malformed)
+			req.Header.Set("Cookie", "session="+forgedA+"; other="+forgedB+"; bad="+malformed)
+			req.Header.Set("X-Reused", forgedA)
+			res := httptest.NewRecorder()
+			handlers[m].ServeHTTP(res, req)
+			results[i] = result{
+				mode:   m,
+				status: res.Code,
+				id:     res.Header().Get("X-Request-Id"),
+				body:   append([]byte(nil), res.Body.Bytes()...),
+			}
+		}(i)
+	}
+	wg.Wait()
+
+	assertNoCanary(t, "log output", sink.Bytes(), forgedA, forgedB, malformed, secret)
+	for _, res := range results {
+		assertNoCanary(t, "response body", res.body, forgedA, forgedB, malformed, secret)
+	}
+
+	records := parseLogOutput(t, sink.Bytes())
+	if len(records) != total {
+		t.Fatalf("log records=%d, want %d", len(records), total)
+	}
+	byID := make(map[string]logRecord, total)
+	for _, rec := range records {
+		if _, exists := byID[rec.RequestID]; exists {
+			t.Fatalf("duplicate log request_id %q", rec.RequestID)
+		}
+		byID[rec.RequestID] = rec
+	}
+
+	seen := make(map[string]bool, total)
+	eventCounts := map[string]int{}
+	for _, res := range results {
+		if !testRequestIDPattern.MatchString(res.id) {
+			t.Fatalf("response request id %q does not match server format", res.id)
+		}
+		if res.id == forgedA || res.id == forgedB || res.id == malformed {
+			t.Fatalf("response reused forged request id")
+		}
+		if seen[res.id] {
+			t.Fatalf("duplicate response request id %q", res.id)
+		}
+		seen[res.id] = true
+
+		rec, ok := byID[res.id]
+		if !ok {
+			t.Fatalf("response request id %q has no matching log", res.id)
+		}
+		eventCounts[rec.Event]++
+
+		switch res.mode {
+		case modeValid:
+			if res.status != http.StatusNoContent || res.body != nil {
+				t.Fatalf("valid response status=%d body=%q", res.status, res.body)
+			}
+			if rec.Event != EventCompleted || rec.Status != http.StatusNoContent || rec.Level != "info" {
+				t.Errorf("valid log=%+v", rec)
+			}
+		case modeError:
+			if res.status != http.StatusInternalServerError {
+				t.Fatalf("error response status=%d", res.status)
+			}
+			validateErrorBody(t, res.body, res.id)
+			if rec.Event != EventFailed || rec.Status != http.StatusInternalServerError || rec.Level != "error" {
+				t.Errorf("error log=%+v", rec)
+			}
+		case modePanic:
+			if res.status != http.StatusInternalServerError {
+				t.Fatalf("panic response status=%d", res.status)
+			}
+			validateErrorBody(t, res.body, res.id)
+			if rec.Event != EventPanic || rec.Status != http.StatusInternalServerError || rec.Level != "error" {
+				t.Errorf("panic log=%+v", rec)
+			}
+		}
+	}
+	if eventCounts[EventCompleted] != perMode ||
+		eventCounts[EventFailed] != perMode ||
+		eventCounts[EventPanic] != perMode {
+		t.Errorf("event counts=%v, want %d each", eventCounts, perMode)
+	}
+}
+
+func TestInvalidRecordsAreRejected(t *testing.T) {
+	validID := mustRequestID(t)
+	base := RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: validID,
+	}
+
+	cases := []struct {
+		name  string
+		rec   RequestRecord
+		at    time.Time
+		level slog.Level
+	}{
+		{"zero-time", base, time.Time{}, slog.LevelInfo},
+		{"empty-id", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusNoContent}, time.Now(), slog.LevelInfo},
+		{"short-id", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusNoContent, RequestID: "abc"}, time.Now(), slog.LevelInfo},
+		{"uppercase-id", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusNoContent, RequestID: strings.Repeat("A", 32)}, time.Now(), slog.LevelInfo},
+		{"nonhex-id", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusNoContent, RequestID: strings.Repeat("g", 32)}, time.Now(), slog.LevelInfo},
+		{"unknown-event", RequestRecord{Level: slog.LevelInfo, Event: "request.other", Status: http.StatusNoContent, RequestID: validID}, time.Now(), slog.LevelInfo},
+		{"level-mismatch", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusNoContent, RequestID: validID}, time.Now(), slog.LevelError},
+		{"completed-error-level", RequestRecord{Level: slog.LevelError, Event: EventCompleted, Status: http.StatusNoContent, RequestID: validID}, time.Now(), slog.LevelError},
+		{"failed-info-level", RequestRecord{Level: slog.LevelInfo, Event: EventFailed, Status: http.StatusInternalServerError, RequestID: validID}, time.Now(), slog.LevelInfo},
+		{"panic-info-level", RequestRecord{Level: slog.LevelInfo, Event: EventPanic, Status: http.StatusInternalServerError, RequestID: validID}, time.Now(), slog.LevelInfo},
+		{"completed-500", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: http.StatusInternalServerError, RequestID: validID}, time.Now(), slog.LevelInfo},
+		{"failed-204", RequestRecord{Level: slog.LevelError, Event: EventFailed, Status: http.StatusNoContent, RequestID: validID}, time.Now(), slog.LevelError},
+		{"panic-403", RequestRecord{Level: slog.LevelError, Event: EventPanic, Status: http.StatusForbidden, RequestID: validID}, time.Now(), slog.LevelError},
+		{"completed-zero-status", RequestRecord{Level: slog.LevelInfo, Event: EventCompleted, Status: 0, RequestID: validID}, time.Now(), slog.LevelInfo},
+		{"warn-level", RequestRecord{Level: slog.LevelWarn, Event: EventCompleted, Status: http.StatusNoContent, RequestID: validID}, time.Now(), slog.LevelWarn},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sink := &memorySink{}
+			h, err := NewHandler(sink)
+			if err != nil {
+				t.Fatalf("new handler: %v", err)
+			}
+			ctx := withRequestRecord(context.Background(), tc.rec)
+			err = h.Handle(ctx, slog.NewRecord(tc.at, tc.level, "message", 0))
+			if !errors.Is(err, ErrInvalidRecord) {
+				t.Fatalf("Handle() error=%v, want ErrInvalidRecord", err)
+			}
+			if sink.Writes() != 0 || len(sink.Bytes()) != 0 {
+				t.Fatalf("invalid record wrote output: %q", sink.Bytes())
+			}
+			if tc.rec.RequestID != "" && strings.Contains(err.Error(), tc.rec.RequestID) {
+				t.Errorf("validation error echoed request id")
+			}
+		})
+	}
+
+	t.Run("missing-context", func(t *testing.T) {
+		sink := &memorySink{}
+		h, err := NewHandler(sink)
+		if err != nil {
+			t.Fatalf("new handler: %v", err)
+		}
+		err = h.Handle(context.Background(), slog.NewRecord(time.Now(), slog.LevelInfo, "message", 0))
+		if !errors.Is(err, ErrInvalidRecord) {
+			t.Fatalf("Handle() error=%v, want ErrInvalidRecord", err)
+		}
+		if sink.Writes() != 0 {
+			t.Fatalf("missing context wrote output")
+		}
+	})
+
+	t.Run("debug-disabled", func(t *testing.T) {
+		logger, sink := mustLogger(t)
+		LogRequest(context.Background(), logger, RequestRecord{
+			Level:     slog.LevelDebug,
+			Event:     EventCompleted,
+			Status:    http.StatusNoContent,
+			RequestID: validID,
+		})
+		if sink.Writes() != 0 {
+			t.Fatalf("debug record was written")
+		}
+	})
+}
+
+func TestSinkFailureHasNoUnsafeFallback(t *testing.T) {
+	sinkErrorCanary := freshCanary(t, "sink-error")
+	fs := &failingSink{err: errors.New(sinkErrorCanary)}
+	h, err := NewHandler(fs)
+	if err != nil {
+		t.Fatalf("new handler: %v", err)
+	}
+	rec := RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: mustRequestID(t),
+	}
+	ctx := withRequestRecord(context.Background(), rec)
+	logRecord := slog.NewRecord(time.Now(), slog.LevelInfo, "message", 0)
+
+	oldDefault := slog.Default()
+	fallback := &recordingHandler{}
+	slog.SetDefault(slog.New(fallback))
+	t.Cleanup(func() { slog.SetDefault(oldDefault) })
+
+	logger, err := New(fs)
+	if err != nil {
+		t.Fatalf("new logger: %v", err)
+	}
+
+	directErr := h.Handle(ctx, logRecord)
+	LogRequest(context.Background(), logger, rec)
+	if !errors.Is(directErr, ErrSink) {
+		t.Fatalf("Handle() error=%v, want ErrSink", directErr)
+	}
+	if strings.Contains(directErr.Error(), sinkErrorCanary) {
+		t.Errorf("sink error text leaked into returned error")
+	}
+	if fs.calls != 2 {
+		t.Errorf("sink writes=%d, want 2", fs.calls)
+	}
+	if fallback.calls.Load() != 0 {
+		t.Errorf("default logger fallback invoked %d times", fallback.calls.Load())
+	}
+
+	handler := Ingress(logger, func(context.Context) error { return nil })
+	req := httptest.NewRequest(http.MethodGet, "/probe", nil)
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusNoContent {
+		t.Errorf("ingress status with failing sink=%d, want 204", res.Code)
+	}
+	ingressID := res.Header().Get("X-Request-Id")
+	if !testRequestIDPattern.MatchString(ingressID) {
+		t.Errorf("ingress request id %q does not match server format", ingressID)
+	}
+	if res.Body.Len() != 0 {
+		t.Errorf("ingress body with failing sink=%q, want empty", res.Body.Bytes())
+	}
+	if fs.calls != 3 {
+		t.Errorf("sink writes after ingress=%d, want 3", fs.calls)
+	}
+	if fallback.calls.Load() != 0 {
+		t.Errorf("default logger fallback invoked after ingress %d times", fallback.calls.Load())
+	}
+
+	if _, err := New(nil); err == nil {
+		t.Error("New(nil) accepted a nil sink")
+	}
+	if _, err := NewHandler(nil); err == nil {
+		t.Error("NewHandler(nil) accepted a nil sink")
+	}
+}
+
+func TestShortWritePersistsPrefixAndCorruptsStream(t *testing.T) {
+	rec1 := RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: mustRequestID(t),
+	}
+	rec2 := RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: mustRequestID(t),
+	}
+
+	t.Run("handler-error", func(t *testing.T) {
+		ss := &shortSink{}
+		h, err := NewHandler(ss)
+		if err != nil {
+			t.Fatalf("new short handler: %v", err)
+		}
+		err = h.Handle(
+			withRequestRecord(context.Background(), rec1),
+			slog.NewRecord(time.Now(), slog.LevelInfo, "message", 0),
+		)
+		if !errors.Is(err, ErrSink) {
+			t.Fatalf("short write error=%v, want ErrSink", err)
+		}
+		if ss.Calls() != 1 {
+			t.Errorf("short sink writes=%d, want 1", ss.Calls())
+		}
+		prefix := ss.Bytes()
+		if len(prefix) == 0 {
+			t.Fatal("short sink did not persist a prefix")
+		}
+		if bytes.Contains(prefix, []byte{'\n'}) {
+			t.Errorf("short sink unexpectedly persisted a newline")
+		}
+		if !bytes.Contains(prefix, []byte(rec1.RequestID)) {
+			t.Errorf("short sink prefix does not contain the first request id")
+		}
+	})
+
+	t.Run("logger-continues-corrupting", func(t *testing.T) {
+		ss := &shortSink{}
+		logger, err := New(ss)
+		if err != nil {
+			t.Fatalf("new short logger: %v", err)
+		}
+		LogRequest(context.Background(), logger, rec1)
+		LogRequest(context.Background(), logger, rec2)
+		if ss.Calls() != 2 {
+			t.Errorf("short sink writes=%d, want 2", ss.Calls())
+		}
+		out := ss.Bytes()
+		if len(out) == 0 {
+			t.Fatal("short sink did not persist a prefix")
+		}
+		if bytes.Contains(out, []byte{'\n'}) {
+			t.Errorf("short sink unexpectedly persisted a newline")
+		}
+		if got := bytes.Count(out, []byte(`"request_id"`)); got != 2 {
+			t.Errorf("persisted request_id fields=%d, want 2", got)
+		}
+		if !bytes.Contains(out, []byte(rec1.RequestID)) || !bytes.Contains(out, []byte(rec2.RequestID)) {
+			t.Errorf("short sink prefix lost one of the request ids")
+		}
+		if _, err := validateLogOutput(out); err == nil {
+			t.Fatal("corrupt short-write stream unexpectedly parsed")
+		}
+	})
+}
+
+func TestSubprocessStdioNoFallback(t *testing.T) {
+	if mode := os.Getenv(childModeEnv); mode != "" {
+		runChildScenario(mode)
+		os.Exit(0)
+	}
+
+	cases := []struct {
+		name         string
+		wantFallback bool
+	}{
+		{name: "sink-error"},
+		{name: "short-write"},
+		{name: "fallback-control", wantFallback: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			stdout, stderr, err := runChildProcess(t, tc.name)
+			if err != nil {
+				t.Fatalf("child %s: %v (stdout=%q stderr=%q)", tc.name, err, stdout, stderr)
+			}
+			if tc.wantFallback {
+				if !strings.Contains(string(stdout), "fallback-control-stdout") {
+					t.Errorf("stdout does not contain fallback control marker: %q", stdout)
+				}
+				if !strings.Contains(string(stderr), "fallback-control-stderr") {
+					t.Errorf("stderr does not contain fallback control marker: %q", stderr)
+				}
+				return
+			}
+			if len(stdout) != 0 {
+				t.Errorf("stdout fallback output=%q, want empty", stdout)
+			}
+			if len(stderr) != 0 {
+				t.Errorf("stderr fallback output=%q, want empty", stderr)
+			}
+		})
+	}
+}
+
+func runChildProcess(t *testing.T, mode string) ([]byte, []byte, error) {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatalf("test executable: %v", err)
+	}
+	cmd := exec.Command(exe, "-test.run=^TestSubprocessStdioNoFallback$")
+	cmd.Env = append(os.Environ(), childModeEnv+"="+mode)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err = cmd.Run()
+	return stdout.Bytes(), stderr.Bytes(), err
+}
+
+func runChildScenario(mode string) {
+	preboundOut := os.Stdout
+	preboundErr := os.Stderr
+	fallback := slog.New(slog.NewTextHandler(preboundErr, nil))
+	slog.SetDefault(fallback)
+
+	switch mode {
+	case "sink-error":
+		fs := &failingSink{err: errors.New("child sink error")}
+		logger, err := New(fs)
+		if err != nil {
+			os.Exit(2)
+		}
+		LogRequest(context.Background(), logger, childRecord())
+	case "short-write":
+		ss := &shortSink{}
+		logger, err := New(ss)
+		if err != nil {
+			os.Exit(2)
+		}
+		LogRequest(context.Background(), logger, childRecord())
+		LogRequest(context.Background(), logger, childRecord())
+	case "fallback-control":
+		slog.Default().Error("fallback-control", "marker", "fallback-control-stderr")
+		_, _ = fmt.Fprintln(preboundOut, "fallback-control-stdout")
+	default:
+		os.Exit(2)
+	}
+}
+
+func childRecord() RequestRecord {
+	id, err := NewRequestID()
+	if err != nil {
+		os.Exit(2)
+	}
+	return RequestRecord{
+		Level:     slog.LevelInfo,
+		Event:     EventCompleted,
+		Status:    http.StatusNoContent,
+		RequestID: id,
+	}
+}
+
+func TestEnabledLevels(t *testing.T) {
+	h, err := NewHandler(&memorySink{})
+	if err != nil {
+		t.Fatalf("new handler: %v", err)
+	}
+	if h.Enabled(context.Background(), slog.LevelDebug) {
+		t.Error("debug level enabled")
+	}
+	if !h.Enabled(context.Background(), slog.LevelInfo) {
+		t.Error("info level disabled")
+	}
+	if !h.Enabled(context.Background(), slog.LevelError) {
+		t.Error("error level disabled")
+	}
+}
+
+func TestDetectorsCatchDeliberateControls(t *testing.T) {
+	t.Run("good-output-passes", func(t *testing.T) {
+		logger, sink := mustLogger(t)
+		LogRequest(context.Background(), logger, RequestRecord{
+			Level:     slog.LevelInfo,
+			Event:     EventCompleted,
+			Status:    http.StatusNoContent,
+			RequestID: mustRequestID(t),
+		})
+		if _, err := validateLogOutput(sink.Bytes()); err != nil {
+			t.Fatalf("validator rejected constructed output: %v", err)
+		}
+	})
+
+	t.Run("message-leak-detected", func(t *testing.T) {
+		sink := &memorySink{}
+		logger := slog.New(controlHandler{sink: sink})
+		canary := freshCanary(t, "control-leak")
+		logger.Log(context.Background(), slog.LevelInfo, canary, slog.String("stack", canary))
+
+		if !bytes.Contains(sink.Bytes(), []byte(canary)) {
+			t.Fatal("control did not contain its canary")
+		}
+		if _, err := validateLogOutput(sink.Bytes()); err == nil {
+			t.Fatal("validator accepted an extra message field")
+		}
+	})
+
+	t.Run("duplicate-key-detected", func(t *testing.T) {
+		sink := &memorySink{}
+		logger := slog.New(controlHandler{sink: sink, duplicate: true})
+		logger.Log(context.Background(), slog.LevelInfo, "message")
+
+		_, err := validateLogOutput(sink.Bytes())
+		if err == nil {
+			t.Fatal("validator accepted duplicate request_id keys")
+		}
+		if !strings.Contains(err.Error(), "duplicate key") {
+			t.Fatalf("validator error=%v, want duplicate-key detection", err)
+		}
+	})
+
+	t.Run("malformed-lines-detected", func(t *testing.T) {
+		stamp := time.Now().UTC().Format(time.RFC3339Nano)
+		id := mustRequestID(t)
+		cases := []struct {
+			name string
+			line string
+		}{
+			{
+				name: "missing-key",
+				line: fmt.Sprintf(
+					`{"time":%q,"level":"info","event":"request.completed","status":204}`,
+					stamp,
+				),
+			},
+			{
+				name: "wrong-type",
+				line: fmt.Sprintf(
+					`{"time":%q,"level":"info","event":"request.completed","status":"204","request_id":%q}`,
+					stamp, id,
+				),
+			},
+			{
+				name: "extra-object",
+				line: fmt.Sprintf(
+					`{"time":%q,"level":"info","event":"request.completed","status":204,"request_id":%q,"extra":{}}`,
+					stamp, id,
+				),
+			},
+			{
+				name: "mismatched-policy",
+				line: fmt.Sprintf(
+					`{"time":%q,"level":"info","event":"request.failed","status":204,"request_id":%q}`,
+					stamp, id,
+				),
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				if _, err := validateLogOutput([]byte(tc.line + "\n")); err == nil {
+					t.Fatalf("validator accepted malformed line: %s", tc.line)
+				}
+			})
+		}
+	})
+}
+
+// controlHandler is intentionally unsafe. It exists only to prove the test
+// validator and canary check detect a message leak or duplicate JSON key.
+type controlHandler struct {
+	sink      io.Writer
+	duplicate bool
+}
+
+func (h controlHandler) Enabled(context.Context, slog.Level) bool { return true }
+
+func (h controlHandler) Handle(_ context.Context, r slog.Record) error {
+	id, err := NewRequestID()
+	if err != nil {
+		return err
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	var line string
+	if h.duplicate {
+		line = fmt.Sprintf(
+			`{"time":%q,"level":"info","event":"request.completed","status":204,"request_id":%q,"request_id":%q}`+"\n",
+			stamp, id, id,
+		)
+	} else {
+		line = fmt.Sprintf(
+			`{"time":%q,"level":"info","event":"request.completed","status":204,"request_id":%q,"message":%q}`+"\n",
+			stamp, id, r.Message,
+		)
+	}
+	_, err = io.WriteString(h.sink, line)
+	return err
+}
+
+func (h controlHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h controlHandler) WithGroup(string) slog.Handler      { return h }
+
+type logRecord struct {
+	Time      time.Time
+	Level     string
+	Event     string
+	Status    int
+	RequestID string
+}
+
+func validateLogOutput(data []byte) ([]logRecord, error) {
+	lines, err := splitLogLines(data)
+	if err != nil {
+		return nil, err
+	}
+	records := make([]logRecord, 0, len(lines))
+	for i, line := range lines {
+		rec, err := parseLogLine(line)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
+		}
+		records = append(records, rec)
+	}
+	return records, nil
+}
+
+func parseLogOutput(t *testing.T, data []byte) []logRecord {
+	t.Helper()
+	records, err := validateLogOutput(data)
+	if err != nil {
+		t.Fatalf("parse log output: %v", err)
+	}
+	return records
+}
+
+func splitLogLines(data []byte) ([][]byte, error) {
+	if len(data) == 0 {
+		return nil, errors.New("empty output")
+	}
+	if data[len(data)-1] != '\n' {
+		return nil, errors.New("output does not end with a newline")
+	}
+	lines := bytes.Split(data[:len(data)-1], []byte{'\n'})
+	for i, line := range lines {
+		if len(line) == 0 {
+			return nil, fmt.Errorf("empty line %d", i+1)
+		}
+	}
+	return lines, nil
+}
+
+func parseLogLine(line []byte) (logRecord, error) {
+	value, err := decodeStrict(line)
+	if err != nil {
+		return logRecord{}, err
+	}
+	obj, ok := value.(map[string]any)
+	if !ok {
+		return logRecord{}, fmt.Errorf("top-level value is %T, want object", value)
+	}
+
+	allowed := map[string]struct{}{
+		"time":       {},
+		"level":      {},
+		"event":      {},
+		"status":     {},
+		"request_id": {},
+	}
+	if len(obj) != len(allowed) {
+		return logRecord{}, fmt.Errorf("field count=%d, want %d", len(obj), len(allowed))
+	}
+	for key := range obj {
+		if _, ok := allowed[key]; !ok {
+			return logRecord{}, fmt.Errorf("unexpected key %q", key)
+		}
+	}
+	for key := range allowed {
+		if _, ok := obj[key]; !ok {
+			return logRecord{}, fmt.Errorf("missing key %q", key)
+		}
+	}
+
+	timeText, ok := obj["time"].(string)
+	if !ok {
+		return logRecord{}, errors.New("time is not a string")
+	}
+	stamp, err := time.Parse(time.RFC3339Nano, timeText)
+	if err != nil {
+		return logRecord{}, fmt.Errorf("time is not RFC3339Nano: %w", err)
+	}
+	if stamp.Location() != time.UTC || !strings.HasSuffix(timeText, "Z") {
+		return logRecord{}, errors.New("time is not UTC")
+	}
+
+	level, ok := obj["level"].(string)
+	if !ok {
+		return logRecord{}, errors.New("level is not a string")
+	}
+	event, ok := obj["event"].(string)
+	if !ok {
+		return logRecord{}, errors.New("event is not a string")
+	}
+	number, ok := obj["status"].(json.Number)
+	if !ok {
+		return logRecord{}, fmt.Errorf("status is %T, want number", obj["status"])
+	}
+	status64, err := strconv.ParseInt(number.String(), 10, 32)
+	if err != nil {
+		return logRecord{}, errors.New("status is not an integer")
+	}
+	requestID, ok := obj["request_id"].(string)
+	if !ok {
+		return logRecord{}, errors.New("request_id is not a string")
+	}
+	if !testRequestIDPattern.MatchString(requestID) {
+		return logRecord{}, errors.New("request_id does not match server format")
+	}
+
+	rec := logRecord{
+		Time:      stamp,
+		Level:     level,
+		Event:     event,
+		Status:    int(status64),
+		RequestID: requestID,
+	}
+	if err := validateRecordPolicy(rec); err != nil {
+		return logRecord{}, err
+	}
+	return rec, nil
+}
+
+func validateRecordPolicy(rec logRecord) error {
+	switch rec.Event {
+	case EventCompleted:
+		if rec.Level != "info" {
+			return errors.New("completed event is not info")
+		}
+		switch rec.Status {
+		case http.StatusOK, http.StatusCreated, http.StatusNoContent:
+		default:
+			return fmt.Errorf("completed status %d is not allowed", rec.Status)
+		}
+	case EventFailed:
+		if rec.Level != "error" {
+			return errors.New("failed event is not error")
+		}
+		if !testFailureStatus[rec.Status] {
+			return fmt.Errorf("failed status %d is not allowed", rec.Status)
+		}
+	case EventPanic:
+		if rec.Level != "error" {
+			return errors.New("panic event is not error")
+		}
+		if rec.Status != http.StatusInternalServerError {
+			return fmt.Errorf("panic status %d is not allowed", rec.Status)
+		}
+	default:
+		return fmt.Errorf("unknown event %q", rec.Event)
+	}
+	return nil
+}
+
+var testFailureStatus = map[int]bool{
+	http.StatusBadRequest:            true,
+	http.StatusUnauthorized:          true,
+	http.StatusForbidden:             true,
+	http.StatusNotFound:              true,
+	http.StatusConflict:              true,
+	http.StatusRequestEntityTooLarge: true,
+	http.StatusUnsupportedMediaType:  true,
+	http.StatusUnprocessableEntity:   true,
+	http.StatusTooManyRequests:       true,
+	http.StatusInternalServerError:   true,
+	http.StatusServiceUnavailable:    true,
+}
+
+func decodeStrict(data []byte) (any, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	value, err := decodeValue(dec)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		if err == nil {
+			return nil, errors.New("trailing JSON token")
+		}
+		return nil, fmt.Errorf("trailing data: %w", err)
+	}
+	return value, nil
+}
+
+func decodeValue(dec *json.Decoder) (any, error) {
+	token, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	switch t := token.(type) {
+	case json.Delim:
+		switch t {
+		case '{':
+			obj := make(map[string]any)
+			for dec.More() {
+				keyToken, err := dec.Token()
+				if err != nil {
+					return nil, err
+				}
+				key, ok := keyToken.(string)
+				if !ok {
+					return nil, errors.New("object key is not a string")
+				}
+				if _, exists := obj[key]; exists {
+					return nil, fmt.Errorf("duplicate key %q", key)
+				}
+				value, err := decodeValue(dec)
+				if err != nil {
+					return nil, err
+				}
+				obj[key] = value
+			}
+			end, err := dec.Token()
+			if err != nil {
+				return nil, err
+			}
+			if end != json.Delim('}') {
+				return nil, errors.New("object did not close")
+			}
+			return obj, nil
+		case '[':
+			var arr []any
+			for dec.More() {
+				value, err := decodeValue(dec)
+				if err != nil {
+					return nil, err
+				}
+				arr = append(arr, value)
+			}
+			end, err := dec.Token()
+			if err != nil {
+				return nil, err
+			}
+			if end != json.Delim(']') {
+				return nil, errors.New("array did not close")
+			}
+			return arr, nil
+		default:
+			return nil, fmt.Errorf("unexpected delimiter %q", t)
+		}
+	case nil:
+		return nil, nil
+	case string, json.Number, bool:
+		return t, nil
+	default:
+		return nil, fmt.Errorf("unexpected token %T", token)
+	}
+}
+
+func validateErrorBody(t *testing.T, body []byte, wantID string) {
+	t.Helper()
+	value, err := decodeStrict(body)
+	if err != nil {
+		t.Fatalf("decode error body: %v", err)
+	}
+	obj, ok := value.(map[string]any)
+	if !ok {
+		t.Fatalf("error body is %T, want object", value)
+	}
+	if len(obj) != 2 {
+		t.Fatalf("error body field count=%d, want 2: %q", len(obj), body)
+	}
+	if _, ok := obj["error"]; !ok {
+		t.Fatalf("error body missing error key")
+	}
+	if _, ok := obj["correlation_id"]; !ok {
+		t.Fatalf("error body missing correlation_id key")
+	}
+	errorText, ok := obj["error"].(string)
+	if !ok || errorText != "internal_error" {
+		t.Fatalf("error body error=%v, want internal_error", obj["error"])
+	}
+	correlationID, ok := obj["correlation_id"].(string)
+	if !ok || correlationID != wantID {
+		t.Fatalf("error body correlation_id=%v, want %q", obj["correlation_id"], wantID)
+	}
+	if !testRequestIDPattern.MatchString(correlationID) {
+		t.Fatalf("error body correlation_id does not match server format")
+	}
+}
+
+func assertNoCanary(t *testing.T, label string, data []byte, canaries ...string) {
+	t.Helper()
+	for _, canary := range canaries {
+		if bytes.Contains(data, []byte(canary)) {
+			t.Errorf("%s contains canary %q", label, canary)
+		}
+	}
+}
+
+func assertNoCanaryInValues(t *testing.T, label string, data []byte, canaries ...string) {
+	t.Helper()
+	for i, line := range bytes.Split(bytes.TrimSuffix(data, []byte{'\n'}), []byte{'\n'}) {
+		value, err := decodeStrict(line)
+		if err != nil {
+			t.Errorf("%s line %d cannot be decoded: %v", label, i+1, err)
+			continue
+		}
+		assertNoCanaryValue(t, label, value, canaries...)
+	}
+}
+
+func assertNoCanaryValue(t *testing.T, label string, value any, canaries ...string) {
+	t.Helper()
+	switch v := value.(type) {
+	case string:
+		for _, canary := range canaries {
+			if strings.Contains(v, canary) {
+				t.Errorf("%s decoded value contains canary %q", label, canary)
+			}
+		}
+	case map[string]any:
+		for key, child := range v {
+			for _, canary := range canaries {
+				if strings.Contains(key, canary) {
+					t.Errorf("%s decoded key contains canary %q", label, canary)
+				}
+			}
+			assertNoCanaryValue(t, label, child, canaries...)
+		}
+	case []any:
+		for _, child := range v {
+			assertNoCanaryValue(t, label, child, canaries...)
+		}
+	}
+}
