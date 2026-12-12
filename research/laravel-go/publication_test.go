@@ -93,6 +93,7 @@ func claim(c context.Context) (int, error) {
 
 var denied = errors.New("publication denied")
 var interrupted = errors.New("injected failure")
+var partialDDL = errors.New("injected partial DDL failure")
 
 func publish(c context.Context, role string, generation int, fail bool) error {
 	if role != "publisher" {
@@ -175,6 +176,90 @@ func TestPublication(t *testing.T) {
 	}
 	state(t, c, 2, 1)
 	t.Log("lease 1 expired, lease 2 reclaimed, rollback 1/0, retry and replay 2/1 (version/events)")
+}
+
+// TestMigrationRollbackAndReplay fails a migration after two DDL statements,
+// checks that the schema did not survive and no migration record exists, then
+// replays the same migration and checks that it applies and records once.
+// PGlite cannot service the migrator's advisory-lock transaction on one
+// backend, so that path runs the same migration body directly.
+func TestMigrationRollbackAndReplay(t *testing.T) {
+	c, _ := fixture(t)
+	step := 0
+	run := func(tx context.Context) error {
+		step++
+		for _, query := range []string{
+			"CREATE TABLE migration_marker (id int PRIMARY KEY)",
+			"ALTER TABLE video ADD COLUMN published_at timestamptz",
+		} {
+			if _, err := db.Exec(tx, query); err != nil {
+				return err
+			}
+		}
+		if step == 1 {
+			return partialDDL
+		}
+		return nil
+	}
+	table := func() bool {
+		present, err := db.SelectOne[bool](c, "SELECT to_regclass(?) IS NOT NULL", "migration_marker")
+		check(t, err)
+		return present
+	}
+	column := func() bool {
+		present, err := db.SelectOne[bool](c, `
+SELECT EXISTS (SELECT 1 FROM information_schema.columns
+ WHERE table_schema=current_schema() AND table_name='video' AND column_name::text=?)`, "published_at")
+		check(t, err)
+		return present
+	}
+	if table() || column() {
+		t.Fatal("partial DDL exists before the migration")
+	}
+
+	if os.Getenv("LUMIO_PGLITE") == "1" {
+		t.Log("single backend: running the migration body without the advisory lock or migration record")
+		if err := db.Transaction(c, run); !errors.Is(err, partialDDL) {
+			t.Fatalf("expected partial DDL failure, got %v", err)
+		}
+		if table() || column() {
+			t.Fatal("partial DDL survived the failed transaction")
+		}
+		check(t, db.Transaction(c, run))
+		if !table() || !column() {
+			t.Fatal("replayed migration did not apply")
+		}
+		return
+	}
+
+	recorded := func() int {
+		n, err := db.SelectOne[int](c, "SELECT count(*) FROM migrations WHERE migration=?", "002_partial_ddl")
+		check(t, err)
+		return n
+	}
+	m := db.Migrator{DB: db.From(c), Migrations: []db.Migration{{Name: "002_partial_ddl", Run: run}}}
+	if n, err := m.Migrate(c); !errors.Is(err, partialDDL) || n != 0 {
+		t.Fatalf("first migration ran %d migrations and returned %v", n, err)
+	}
+	if table() || column() {
+		t.Fatal("partial DDL survived the failed migration")
+	}
+	if n := recorded(); n != 0 {
+		t.Fatalf("failed migration recorded %d times", n)
+	}
+	if n, err := m.Migrate(c); err != nil || n != 1 {
+		t.Fatalf("replay ran %d migrations and returned %v", n, err)
+	}
+	if !table() || !column() {
+		t.Fatal("replayed migration did not apply")
+	}
+	if n := recorded(); n != 1 {
+		t.Fatalf("replayed migration recorded %d times", n)
+	}
+	if n, err := m.Migrate(c); err != nil || n != 0 {
+		t.Fatalf("third migration ran %d migrations and returned %v", n, err)
+	}
+	t.Log("partial DDL rolled back, same migration replayed once and recorded once")
 }
 
 // TestNativeContention needs independent backends. Multiplexing one backend

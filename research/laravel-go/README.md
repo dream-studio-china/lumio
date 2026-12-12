@@ -2,6 +2,8 @@
 
 2026-12-12 · Partial evidence for [REQ-01 / DES-01 / TASK-01 / TEST-01](../../docs/specifications/WEEK_01.md) and [ADR-001](../../docs/adr/README.md). Isolated research only.
 
+For TASK-28, see the [database suite](phase0-database.md), [Chrome navigation probe](phase0-browser.md) and [synthetic authorization recorder](phase0-scope.md). These are separate experiments, not an integrated application.
+
 ## Findings
 
 On macOS arm64, Go 1.27.5 built the framework root, PostgreSQL driver, queue and workflow packages at [go.laravel.com v0.3.0](https://github.com/laravel/go-framework/tree/v0.3.0). The [module](go.mod) and [checksums](go.sum) pin this experiment. Module verification and go vet passed. No application was scaffolded.
@@ -9,9 +11,11 @@ On macOS arm64, Go 1.27.5 built the framework root, PostgreSQL driver, queue and
 | Check | Observed result | Boundary |
 |---|---|---|
 | [Publication probe](publication_test.go) | Nine passes across three final runs against PGlite 0.6.3 using Node 22.23.1 and pglite-socket 0.3.3 | One backend, synthetic role, review and completeness flags |
+| Migration rollback and replay | On the PostgreSQL 16.14 fixture, a failed DDL migration rolled back with no record; the same migration replayed once and a third call applied zero migrations | Reduced synthetic schema; the embedded path skips the advisory lock and migration record |
 | Framework queue driver | Four top-level tests and eight subtests passed on isolated Redis 7.4.7, including competing reservations, delay, release and stale ownership | No Lumio worker or Redis restart |
 | Framework workflow | Five tests matched Workflow and passed, including journal replay and compensation | No external write or process death |
-| Native PostgreSQL 18.7 | initdb failed at shmget with Operation not permitted | Migration locking, concurrent claims and concurrent commits remain unverified |
+| Native contention | Ten passes on a disposable PostgreSQL 16.14 container; a competing claim was skipped, two concurrent publishers produced one success and one denial, and a fresh connection read version 2 and one event | Synthetic schema; container fixture, not PostgreSQL 18.7 or host-native [native.sh](native.sh) |
+| Native PostgreSQL 18.7 | initdb failed at shmget with Operation not permitted | 18.7 and [native.sh](native.sh) remain unverified; the 16.14 fixture passed the same migration and contention assertions |
 
 The first lease received generation 1. Missing approval, missing outputs, a viewer role and forced expiry each left version 1 and zero events. Generation 2 reclaimed the job. Generation 1 could no longer publish. An injected error after updating the pointer and inserting the outbox row rolled both back. One successful retry and one rejected replay left version 2 and one event. This tests a single candidate. Actual media checks, authenticated permissions, event delivery and competing revisions remain open.
 
@@ -43,15 +47,15 @@ npm install --prefix "$tmp" --ignore-scripts --no-audit --no-fund \
 node "$tmp/smoke.mjs"
 ```
 
-Expect three passes each for TestPublication and TestCrashRecovery and three explicit skips for TestNativeContention per invocation.
+Expect three passes each for TestPublication, TestMigrationRollbackAndReplay and TestCrashRecovery with nine passing subtests, and three explicit skips for TestNativeContention per invocation.
 
-On a Unix host with native PostgreSQL tools and Go on PATH, run [native.sh](native.sh) as a non-root user from this directory. It creates a private temporary cluster, disables TCP, runs ten iterations and removes the cluster on shutdown. Its syntax passed here. The host denied shared memory during initialization, including a separate attempt with mmap settings. The remaining script and native assertions await verification.
+On a Unix host with native PostgreSQL tools and Go on PATH, run [native.sh](native.sh) as a non-root user from this directory. It creates a private temporary cluster, disables TCP, runs ten iterations and removes the cluster on shutdown. Its syntax passed here. The host denied shared memory during initialization, including a separate attempt with mmap settings. The script and its 18.7 assertions await verification. The equivalent native checks passed on a disposable PostgreSQL 16.14 container, documented in [phase 0 database](phase0-database.md), not through this script.
 
 ```sh
 ./native.sh
 ```
 
-To use an existing disposable cluster instead, set LUMIO_POC_DSN privately to a disposable PostgreSQL URL with schema creation rights. Each fixture creates a random schema and drops it on cleanup. Use direct connections. The native path expects one migration, zero on rerun, a skipped locked row, one successful publisher and one denial, then version 2 and one event on a fresh connection.
+To use an existing disposable cluster instead, set LUMIO_POC_DSN privately to a disposable PostgreSQL URL with schema creation rights. Each fixture creates a random schema and drops it on cleanup. Use direct connections. On the PostgreSQL 16.14 fixture the native path produced one migration, zero on rerun, a skipped locked row, one successful publisher and one denial, then version 2 and one event on a fresh connection. See [phase 0 database](phase0-database.md) for isolation and results.
 
 ```sh
 unset LUMIO_PGLITE
@@ -74,7 +78,7 @@ test -n "${LARAVEL_TEST_REDIS_URL:-}" || exit 1
 
 ## Decision still open
 
-Keep the publication invariant in one database transaction while evaluating Workflow for orchestration. Run the same drill through a durable Workflow journal and compare retry behavior and operational complexity with the explicit state machine. Revisit ADR-001 after native contention and recovery tests. The reduced schema omits production policy and provenance checks.
+Keep the publication invariant in one database transaction while evaluating Workflow for orchestration. Run the same drill through a durable Workflow journal and compare retry behavior and operational complexity with the explicit state machine. Revisit ADR-001 after the Workflow recovery drill and the PostgreSQL 18.7/`native.sh` checks. The reduced schema omits production policy and provenance checks.
 
 ## TEST-55 · Starter and Vue delivery
 
@@ -93,4 +97,4 @@ Keep the publication invariant in one database transaction while evaluating Work
 
 - The unchanged starter built with read-only module resolution. An invalid application key failed without echoing the test marker. A fresh ephemeral key allowed loopback startup. GET /up and /api/version returned 200. The latter reported 0.3.0. An Inertia request to / returned the Welcome component with the expected framework version. An unknown JSON route returned 404.
 - The starter selects React. In a separate temporary copy the probe supplied a minimal Vue 3.5.47 page, Inertia Vue 3.8.0, Vite 8.4.2 and plugin-vue 6.1.1. The production asset build and Go rebuild passed. With the asset manifest present, the initial unversioned Inertia request returned 409. The final probe retrieves the HTML first, verifies 409 for a stale asset version and 200 for the current one, then compares the HTTP entry bundle byte for byte with the built file.
-- This checks the HTTP and asset boundary. It does not execute JavaScript in a browser, test SSR, type-check the viewer, integrate the visual prototype or prove access policy. Direct npm dependencies are pinned for the experiment. Review and lock transitive dependencies for an eventual app. The probe uses memory stores and no database traffic. It does not run the starter's database refresh or migrations.
+- This checks the HTTP and asset boundary. The separate [browser probe](phase0-browser.md) mounted the Vue build in system Chrome 158, followed Inertia links in one document and detected an unresolved component. Neither path tests Safari, Firefox, mobile browsers, SSR, hydration, type checking the viewer, the visual prototype or access policy. Direct npm dependencies are pinned for the experiment. Review and lock transitive dependencies for an eventual app. The probes use memory stores and no database traffic. They do not run the starter's database refresh or migrations.

@@ -4,7 +4,7 @@
 
 | Pending decision | Options | Evidence |
 |---|---|---|
-| ADR-001 Job recovery | Laravel Go Workflow or a PostgreSQL state machine with outbox | [TEST-01 state machine crash drill](../../research/laravel-go/README.md#worker-crash-drill), pending native contention, Workflow comparison and maintenance review |
+| ADR-001 Job recovery | Laravel Go Workflow or a PostgreSQL state machine with outbox | [TEST-01 state machine crash drill](../../research/laravel-go/README.md#worker-crash-drill) and [native contention on PostgreSQL 16.14](../../research/laravel-go/phase0-database.md), pending Workflow recovery comparison, PostgreSQL 18.7/`native.sh` and maintenance review |
 | ADR-002 Playback credentials | Restricted same-site cookies or short-lived signed URLs | [TEST-03 local cache reuse and denial](../../research/playback/README.md), pending device renewal, redaction review and revocation latency |
 | ADR-003 Review capacity | Review previews before full encoding or run encoding and review concurrently | Submission volume, acceptance rate, latency, cost, samples |
 | ADR-004 Publication sealing | Storage-side copy into a separate bucket or equivalent immutable version references | TEST-06 write isolation, recovery, storage and request costs |

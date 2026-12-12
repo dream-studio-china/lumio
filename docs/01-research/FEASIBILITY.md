@@ -6,9 +6,9 @@ Draft · 2026-12-12 · Public documentation review and a local experiment. No ac
 
 The [installation guide](https://laravel.com/go/docs/installation) describes a beta requiring Go ≥1.27. APIs and configuration may change before 1.0. [Workflow documentation](https://laravel.com/go/docs/workflows) covers step retries, suspension, and recovery. Test crashes between external object writes and database commits. The [isolated Go probe](../../research/laravel-go/README.md) built v0.3.0 with Go 1.27.5. Sequential rollback and replay passed on PGlite. Upstream workflow tests and Redis driver tests passed separately.
 
-The [pinned starter experiment](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) verified loopback HTTP and a separate Vue manifest build. Browser execution remains pending.
+The [pinned starter experiment](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) verified loopback HTTP and a separate Vue manifest build. A [Chrome probe](../../research/laravel-go/phase0-browser.md) then mounted the Vue build and followed Inertia links without a document reload. Safari, mobile browsers, SSR, hydration, authenticated routes and the viewer prototype remain unverified.
 
-Native PostgreSQL initialization failed at the shared memory allocation step. [TASK-01](../specifications/WEEK_01.md) now covers abrupt worker termination and replacement with local synthetic files. Independent PostgreSQL sessions, migration locking and Workflow recovery still need verification. Keep ADR-001 open.
+Native PostgreSQL 18.7 initialization failed at the shared memory allocation step, and host-native `native.sh` remains unverified. A [disposable PostgreSQL 16.14 container](../../research/laravel-go/phase0-database.md) then passed migration rollback and replay plus contention across independent sessions. [TASK-01](../specifications/WEEK_01.md) now covers abrupt worker termination and replacement with local synthetic files. Concurrent valid submissions, Workflow recovery and the 18.7/`native.sh` path still need verification. Keep ADR-001 open.
 
 ## OQ-02 · Cloudflare
 

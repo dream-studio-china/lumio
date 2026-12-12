@@ -4,11 +4,11 @@
 
 ## Preparation closeout
 
-**Planning baseline ready for review. TASK-28 has not started.** On 2026-12-12 the [pinned starter and Vue delivery probe](../research/laravel-go/README.md#test-55--starter-and-vue-delivery) passed. Use Vue 3 for the proposed client. The pinned starter ships React, so preserve the Go layout and explicitly adapt the asset entry and template. Verify browser mounting and navigation before adopting the integration.
+**Phase 0 · isolated foundation experiments. Production TASK-28 has not started.** The [pinned starter](../research/laravel-go/README.md#test-55--starter-and-vue-delivery) ships React. A disposable Vue 3 adaptation preserved the Go layout and changed the asset entry and template. [Headless Chrome](../research/laravel-go/phase0-browser.md) verified mounting, two Inertia visits without reloading, and detection of a missing component. This does not validate the viewer prototype, Safari or authenticated navigation.
 
 | Boundary | Closing evidence | Remaining decision or test |
 |---|---|---|
-| Foundation | Clean Go build, invalid key rejection, loopback HTTP, Inertia version handling and Vue bundle delivery | A native PostgreSQL 18.7 retry failed at initdb with shared memory permission denied. Run [native.sh](../research/laravel-go/native.sh) on a compatible disposable host. Verify migration replay, contention, rollback and a scoped test handler. |
+| Foundation | Clean Go build, invalid key rejection, loopback HTTP, Vue mounting and [migration rollback, replay and contention](../research/laravel-go/phase0-database.md) on isolated PostgreSQL 16.14 | PostgreSQL 18.7 initialization failed with shared memory permission denied. Retry [native.sh](../research/laravel-go/native.sh) on a compatible disposable host. Verify scoped access and correlated error redaction in the pinned starter. |
 | Contracts and data | Planning, authorization, schema, event replay, database integrity and embedded publication checks passed again | Verify real handlers and adapters. Review the [open inventory](04-design/API_DESIGN.md#open-contract-inventory) and the physical design for the selected scope. |
 | Media and playback | Encrypted ladder, missing-key and local HTTP playback tests passed again | Browser playback, real storage, isolated workers, distributed enforcement and operational readiness require separate evidence. |
 | Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Obtain independent architecture and security review and record owner approval for the first change. All ten ADRs remain open. |
@@ -33,7 +33,7 @@ Keep unresolved entry points disabled. Continue the isolated viewer prototype in
 
 ## Publication experiment
 
-[The Laravel Go probe](../research/laravel-go/README.md) passed sequential lease fencing, rollback and replay on PGlite. Framework Redis driver and workflow tests passed independently. A replacement process published intact outputs and rejected missing or altered files in nine PGlite trials. Native PostgreSQL contention and a matching Laravel Workflow recovery drill remain open for ADR-001. TEST-01 remains partial.
+[The Laravel Go probe](../research/laravel-go/README.md) passed sequential lease fencing, rollback and replay on PGlite. The [PostgreSQL 16.14 suite](../research/laravel-go/phase0-database.md) passed ten iterations including independent connection contention and 30 crash-recovery subtests on a reduced schema. Framework Redis driver and workflow tests passed separately. A matching Laravel Workflow recovery drill and maintenance comparison remain open for ADR-001. TEST-01 remains partial.
 
 ## API contract checkpoint
 
@@ -42,6 +42,8 @@ Keep unresolved entry points disabled. Continue the isolated viewer prototype in
 Review the [new handoffs](04-design/API_DESIGN.md#cross-boundary-flows) and physical bindings for challenges, drafts and quotes. Keep [remaining entry points](04-design/API_DESIGN.md#open-contract-inventory) disabled until reviewed.
 
 ## Authorization checkpoint
+
+The [Phase 0 HTTP recorder](../research/laravel-go/phase0-scope.md) exercises a synthetic `submission.edit` decision, denial before protected effects, authority failure and correlated error responses. After review, the fixture rejects missing identity pairs, revoked membership and suspended channels. A first independent invocation was stopped by the 120-second tool limit and is not evidence of a hang. Compiling separately and running the resulting binary passed all three scope test groups three times. The recorder does not run the starter middleware or prove runtime log redaction in Laravel Go.
 
 [DES-20 through DES-23](06-security/AUTHORIZATION.md) define proposed action, resource, and scope checks for six authority realms. [TASK-23](specifications/AUTHORIZATION_REVIEW.md) records a passing offline fixture for the 69-action matrix. Integration, revocation timing, and independent review remain pending. No production controls have been installed.
 
