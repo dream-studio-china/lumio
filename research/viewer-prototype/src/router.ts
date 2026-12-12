@@ -9,7 +9,7 @@ import { prefersImmersiveHome } from './state/viewport'
  */
 export function createViewerRouter(direction: Direction) {
   return createRouter({
-    history: createWebHistory(`/${direction}/`),
+    history: createWebHistory(`${import.meta.env.BASE_URL}${direction}/`),
     scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
     routes: [
       { path: '/', name: 'home', redirect: () => (prefersImmersiveHome() ? { name: 'feed' } : { name: 'browse' }) },

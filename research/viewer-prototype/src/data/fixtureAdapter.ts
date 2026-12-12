@@ -175,8 +175,9 @@ export function createFixtureAdapter(opts: FixtureOptions = {}): ViewerAdapter {
       return result
     },
     mediaUrl(videoId, decision) {
-      if (canPlayFull(decision)) return { url: `/media/full/${videoId}.mp4`, kind: 'full' }
-      if (decision.state === 'preview') return { url: `/media/preview/${videoId}.mp4`, kind: 'preview' }
+      const media = `${import.meta.env.BASE_URL}media`
+      if (canPlayFull(decision)) return { url: `${media}/full/${videoId}.mp4`, kind: 'full' }
+      if (decision.state === 'preview') return { url: `${media}/preview/${videoId}.mp4`, kind: 'preview' }
       return null
     },
     switchAccount(id) {

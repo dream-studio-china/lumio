@@ -28,6 +28,12 @@ The page-demo profile caps every clip at 18 seconds and renders it at 480×270 (
 
 The direction is chosen by the URL prefix only. The viewer interface has no switch between them. `/a/` and `/b/` open the catalog on landscape screens and the portrait feed on portrait phones. Append `?reset=1` to any URL to restore all synthetic accounts.
 
+### Temporary GitHub Pages preview
+
+A temporary public preview is published at <https://dream-studio-china.github.io/lumio/> from the committed page-demo clips. The workflow (`.github/workflows/pages.yml`) builds this package with the project base path, copies the app shell to `404.html` for scenario deep links, and uploads only `research/viewer-prototype/dist`. It needs no ffmpeg, Chrome or secrets.
+
+To retire it: delete the deployment under repository **Settings → Pages**, then delete `.github/workflows/pages.yml`. Removing the workflow alone leaves the last deployment online. The base-path handling in `vite.config.ts`, `router.ts`, `direction.ts`, `fixtureAdapter.ts` and `PrototypeIndex.vue` is inert at the default `/` base and can stay.
+
 Scenario links (replace `a` with `b` for the other direction):
 
 | Scenario | Path |

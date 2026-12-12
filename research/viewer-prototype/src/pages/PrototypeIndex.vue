@@ -10,6 +10,9 @@ const scenarios = [
   ['Eligibility failure on a locked episode', 'watch/vid_tide_11?fault=vid_tide_11', 'Retry only. No purchase prompt while access is unknown'],
   ['Restricted title, details withheld', 'watch/vid_hotel', 'Ana is in Peru, where this title is not offered'],
 ] as const
+
+/** Keep the reviewer index working when the site is served below a base path. */
+const base = import.meta.env.BASE_URL
 </script>
 
 <template>
@@ -18,12 +21,12 @@ const scenarios = [
     <h1 class="mt-2 display-b text-[44px] leading-none font-[520]">Lumio viewer directions</h1>
     <p class="mt-4 text-muted">Two treatments of the same component tree and the same synthetic content. Choose a direction; the viewer has no switch between them. Artwork and clips are generated placeholders. Accounts, points and grants are simulated in the browser session.</p>
     <div class="mt-8 grid gap-4 sm:grid-cols-2">
-      <a href="/a/" class="block rounded-[8px] bg-[#0C0D10] p-5 text-[#EDEBE6] ring-1 ring-black/10 hover:brightness-110" data-testid="open-a">
+      <a :href="`${base}a/`" class="block rounded-[8px] bg-[#0C0D10] p-5 text-[#EDEBE6] ring-1 ring-black/10 hover:brightness-110" data-testid="open-a">
         <span class="text-[12px] font-semibold tracking-[0.12em] text-[#F4B740] uppercase">Direction A</span>
         <span class="mt-1 block text-[22px] font-semibold">Dark cinema catalog</span>
         <span class="mt-1 block text-[13.5px] text-[#A6A5AB]">Compact grid, restrained type, episode photography first.</span>
       </a>
-      <a href="/b/" class="block rounded-[8px] bg-[#FAF8F3] p-5 ring-1 ring-black/10 hover:bg-white" data-testid="open-b">
+      <a :href="`${base}b/`" class="block rounded-[8px] bg-[#FAF8F3] p-5 ring-1 ring-black/10 hover:bg-white" data-testid="open-b">
         <span class="text-[12px] font-semibold tracking-[0.12em] text-[#C23E22] uppercase">Direction B</span>
         <span class="mt-1 block display-b text-[26px] font-[520]">Light editorial catalog</span>
         <span class="mt-1 block text-[13.5px] text-[#554E46]">Generous spacing, serif hierarchy, a series desk with episode ribbons.</span>
@@ -35,14 +38,14 @@ const scenarios = [
       <tbody>
         <tr v-for="[label, path, note] in scenarios" :key="path" class="border-t border-line align-top">
           <td class="py-2.5 pr-4"><span class="font-semibold">{{ label }}</span><br /><span class="text-[13px] text-muted">{{ note }}</span></td>
-          <td class="py-2.5 pr-3"><a class="underline" :href="`/a/${path}`">open</a></td>
-          <td class="py-2.5"><a class="underline" :href="`/b/${path}`">open</a></td>
+          <td class="py-2.5 pr-3"><a class="underline" :href="`${base}a/${path}`">open</a></td>
+          <td class="py-2.5"><a class="underline" :href="`${base}b/${path}`">open</a></td>
         </tr>
       </tbody>
     </table>
     <p class="mt-8 text-[13.5px] text-muted">
       Synthetic accounts: <b>Ana</b> (Peru, Episodes 1–10 bundle, 150 points), <b>Bruno</b> (Brazil, bundle plus Casa Marea subscription, 40 points), <b>Guest</b> (Mexico).
-      Switch from the avatar menu. <a class="underline" href="/a/browse?reset=1">Reset all synthetic data</a>.
+      Switch from the avatar menu. <a class="underline" :href="`${base}a/browse?reset=1`">Reset all synthetic data</a>.
     </p>
   </main>
 </template>

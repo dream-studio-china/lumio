@@ -1,0 +1,55 @@
+# Temporary GitHub Pages preview of the research viewer prototype.
+# Scope: research/viewer-prototype only. Remove this file and unpublish Pages to retire it.
+name: Viewer prototype preview (Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/viewer-prototype/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: research/viewer-prototype/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+        working-directory: research/viewer-prototype
+      - run: npm run build
+        working-directory: research/viewer-prototype
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Pages has no SPA fallback; the app shell answers scenario deep links.
+      - run: cp dist/index.html dist/404.html
+        working-directory: research/viewer-prototype
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: research/viewer-prototype/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
