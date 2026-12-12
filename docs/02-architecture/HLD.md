@@ -80,6 +80,10 @@ Core owns social actions and comment moderation. Bind follows and likes to uniqu
 
 Use the [entry rules](../07-frontend/PRODUCT_DIRECTION.md) for initial home navigation only. Share one player and one authorization flow across layouts. Changing layout must not create a second financial action or viewing record.
 
+## Authorization enforcement
+
+[DES-20 through DES-23](../06-security/AUTHORIZATION.md) distinguish audience, personal, channel, staff, and service operations. Use the [action matrix](../06-security/ACTIONS.csv) when defining routes and queued commands.
+
 ## DES-12 through DES-15 Policy boundaries
 
 Apply [audience, channel, archive, and commerce policies](POLICIES.md) to discovery, scheduled publication, purchase, playback, and recovery. Free, unlisted, trusted, and paid status cannot override rating and country restrictions.

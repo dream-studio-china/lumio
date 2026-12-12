@@ -1,0 +1,1202 @@
+openapi: 3.1.1
+info:
+  title: Lumio staff API
+  version: 0.1.0-draft
+  description: Design only. No live host. Apply the action matrix and API design rules.
+servers:
+- url: /staff/v1
+paths:
+  /revisions/{revision_id}/inspection:
+    post:
+      operationId: review_inspect
+      summary: Issue a case-scoped review link
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: review.inspect
+      x-resource: revision
+      x-test: TEST-40
+      x-domain: Moderation
+      x-relation: review_decisions
+      parameters:
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Inspect'
+      responses:
+        '200':
+          description: Issue a case-scoped review link
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewLink'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /revisions/{revision_id}/reviews:
+    post:
+      operationId: review_decide
+      summary: Record an independent review decision
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: review.decide
+      x-resource: revision
+      x-test: TEST-40
+      x-domain: Moderation
+      x-relation: review_decisions
+      parameters:
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+      responses:
+        '201':
+          description: Record an independent review decision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /revisions/{revision_id}/ratings:
+    post:
+      operationId: rating_decide
+      summary: Classify an assigned revision
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: rating.decide
+      x-resource: revision
+      x-test: TEST-40
+      x-domain: Moderation
+      x-relation: rating_decisions
+      parameters:
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rating'
+      responses:
+        '201':
+          description: Classify an assigned revision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /channels/{channel_id}/trust:
+    post:
+      operationId: trust_change
+      summary: Record a channel trust decision
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: trust.change
+      x-resource: channel
+      x-test: TEST-40
+      x-domain: Moderation
+      x-relation: trust_decisions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Trust'
+      responses:
+        '201':
+          description: Record a channel trust decision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /reports/{report_id}/resolution:
+    post:
+      operationId: report_resolve
+      summary: Resolve or escalate an assigned report
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: report.resolve
+      x-resource: report
+      x-test: TEST-40
+      x-domain: Moderation
+      x-relation: reports
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Resolve'
+      responses:
+        '200':
+          description: Resolve or escalate an assigned report
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /videos/{video_id}/suspension:
+    post:
+      operationId: publication_suspend
+      summary: Suspend publication for an assigned case
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: publication.suspend
+      x-resource: video
+      x-test: TEST-40
+      x-domain: Catalog
+      x-relation: videos
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reasoned'
+      responses:
+        '200':
+          description: Suspend publication for an assigned case
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /accounts/{account_id}/roles:
+    post:
+      operationId: staff_assign
+      summary: Set a permitted staff assignment
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: staff.assign
+      x-resource: account
+      x-test: TEST-40
+      x-domain: Identity
+      x-relation: staff_roles
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Staff'
+      responses:
+        '200':
+          description: Set a permitted staff assignment
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /receipts/{receipt_id}/reconciliation:
+    post:
+      operationId: payment_reconcile
+      summary: Queue receipt reconciliation
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: payment.reconcile
+      x-resource: receipt
+      x-test: TEST-42
+      x-domain: Payments
+      x-relation: receipts
+      parameters:
+      - name: receipt_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reconcile'
+      responses:
+        '202':
+          description: Queue receipt reconciliation
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /assessments/{assessment_id}/decision:
+    post:
+      operationId: assessment_record
+      summary: Record a manual assessment from frozen evidence
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: assessment.record
+      x-resource: assessment
+      x-test: TEST-42
+      x-domain: Earnings
+      x-relation: assessments
+      parameters:
+      - name: assessment_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Assessment'
+      responses:
+        '200':
+          description: Record a manual assessment from frozen evidence
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /batches/{batch_id}/freeze:
+    post:
+      operationId: settlement_freeze
+      summary: Freeze an independently reviewed settlement batch
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: settlement.freeze
+      x-resource: batch
+      x-test: TEST-42
+      x-domain: Earnings
+      x-relation: settlement_batches
+      parameters:
+      - name: batch_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reasoned'
+      responses:
+        '200':
+          description: Freeze an independently reviewed settlement batch
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /batches/{batch_id}/payments:
+    post:
+      operationId: settlement_record
+      summary: Record an external payment without initiating a transfer
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: settlement.record
+      x-resource: batch
+      x-test: TEST-42
+      x-domain: Earnings
+      x-relation: settlement_batches
+      parameters:
+      - name: batch_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settlement'
+      responses:
+        '201':
+          description: Record an external payment without initiating a transfer
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /audit/{audit_id}/inspection:
+    post:
+      operationId: audit_read
+      summary: Read permitted audit fields for a recorded purpose
+      tags:
+      - staff
+      security:
+      - Staff: []
+      x-action: audit.read
+      x-resource: audit
+      x-test: TEST-40
+      x-domain: Audit
+      x-relation: audit_entries
+      parameters:
+      - name: audit_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reasoned'
+      responses:
+        '200':
+          description: Read permitted audit fields for a recorded purpose
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audit'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  securitySchemes:
+    Staff:
+      type: http
+      scheme: bearer
+      description: Active staff session with verified MFA.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+  responses:
+    Error400:
+      description: invalid request
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_request
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error401:
+      description: authentication required
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - authentication_required
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error403:
+      description: forbidden playback locked
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - forbidden
+                - playback_locked
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error404:
+      description: not found
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - not_found
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error409:
+      description: state conflict quote changed idempotency conflict stream limit insufficient points stale lease
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - state_conflict
+                - quote_changed
+                - idempotency_conflict
+                - stream_limit
+                - insufficient_points
+                - stale_lease
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error422:
+      description: invalid input
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_input
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error429:
+      description: rate limited
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - rate_limited
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+    Error503:
+      description: temporarily unavailable
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - temporarily_unavailable
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+  schemas:
+    Accepted:
+      type: object
+      additionalProperties: false
+      required:
+      - operation_id
+      - state
+      properties:
+        operation_id:
+          $ref: '#/components/schemas/Id'
+        state:
+          type: string
+          enum:
+          - pending
+          - recorded
+    Assessment:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - evidence_id
+      - currency
+      - amount_minor
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        evidence_id:
+          $ref: '#/components/schemas/Id'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        amount_minor:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,18})$
+    Audit:
+      type: object
+      additionalProperties: false
+      required:
+      - action
+      - target_ref
+      - outcome
+      - occurred_at
+      - correlation_id
+      properties:
+        action:
+          type: string
+          minLength: 1
+          maxLength: 100
+        target_ref:
+          type: string
+          minLength: 1
+          maxLength: 150
+        outcome:
+          type: string
+          enum:
+          - allow
+          - deny
+          - retry
+        occurred_at:
+          $ref: '#/components/schemas/Time'
+        correlation_id:
+          $ref: '#/components/schemas/Id'
+    Id:
+      type: string
+      format: uuid
+    Inspect:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+    Rating:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - scheme
+      - rating
+      - policy_version
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        scheme:
+          type: string
+          minLength: 1
+          maxLength: 80
+        rating:
+          type: string
+          minLength: 1
+          maxLength: 80
+        policy_version:
+          $ref: '#/components/schemas/Positive'
+    Reasoned:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+    Reconcile:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - evidence_ref
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        evidence_ref:
+          type: string
+          minLength: 1
+          maxLength: 160
+    Resolve:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - outcome
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        outcome:
+          type: string
+          enum:
+          - dismiss
+          - action_taken
+          - escalate
+    Result:
+      type: object
+      additionalProperties: false
+      required:
+      - resource_id
+      - version
+      properties:
+        resource_id:
+          $ref: '#/components/schemas/Id'
+        version:
+          $ref: '#/components/schemas/Positive'
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - decision
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        decision:
+          type: string
+          enum:
+          - approve
+          - return
+          - reject
+    ReviewLink:
+      type: object
+      additionalProperties: false
+      required:
+      - revision_id
+      - preview_url
+      - expires_at
+      properties:
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        preview_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Settlement:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - payment_ref
+      - paid_at
+      - total
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        payment_ref:
+          type: string
+          minLength: 1
+          maxLength: 160
+        paid_at:
+          $ref: '#/components/schemas/Time'
+        total:
+          $ref: '#/components/schemas/Cash'
+    Staff:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - role
+      - enabled
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        role:
+          type: string
+          enum:
+          - reviewer
+          - trust_admin
+          - access_admin
+          - payment_ops
+          - assessor
+          - settler
+          - auditor
+        enabled:
+          $ref: '#/components/schemas/Flag'
+    Trust:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      - trusted
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        trusted:
+          $ref: '#/components/schemas/Flag'
+    Cash:
+      type: object
+      additionalProperties: false
+      required:
+      - amount_minor
+      - currency
+      properties:
+        amount_minor:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+    Currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    Flag:
+      type: boolean
+    Link:
+      type: string
+      format: uri
+      pattern: ^https://
+    Positive:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    Reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+    Time:
+      type: string
+      format: date-time
+    Amount:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,18})$

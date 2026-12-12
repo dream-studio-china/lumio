@@ -2,11 +2,29 @@
 
 **Draft. Isolated experiments can proceed. Production development has not started.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
 
+## API contract checkpoint
+
+[DES-24 and DES-25](04-design/API_DESIGN.md) define three draft HTTP surfaces and five event types. [TASK-24](specifications/API_REVIEW.md) records offline contract validation. The 55 actions cover the current authorization matrix only. Native client, provider, and runtime behavior remain unverified.
+
+Next, close the [entry point gaps](04-design/API_DESIGN.md#open-contract-inventory) for identity, order preparation, and upload completion. Then review the end-to-end contracts before implementation.
+
+## Authorization checkpoint
+
+[DES-20 through DES-23](06-security/AUTHORIZATION.md) define proposed action, resource, and scope checks for five authority realms. [TASK-23](specifications/AUTHORIZATION_REVIEW.md) records a passing offline fixture for the 55-action matrix. Integration, revocation timing, and independent review remain pending. No production controls have been installed.
+
+Track unmodeled actions explicitly. Keep ADR-009 and ADR-010 open until reviewed.
+
+## Database design checkpoint
+
+[DES-18 and DES-19](04-design/DATABASE_DESIGN.md) propose PostgreSQL relationships, constraints, concurrency rules, and access paths. The [dictionary](04-design/DATA_DICTIONARY.md) covers candidate logical relations. [TASK-22](specifications/DATABASE_REVIEW.md) records the passing embedded integrity subset and pending native concurrency and plan tests. No application migration was applied.
+
+Keep ADR-005 through ADR-008 open for review. Implementation remains gated.
+
 ## Domain design checkpoint
 
 The [domain model](03-domain/DOMAIN_MODEL.md) and [state transitions](03-domain/TRANSITIONS.md) are ready for review. [TASK-21](specifications/DOMAIN_REVIEW.md) traces the 28 requirements and proposes five additional cross-module scenarios. No new runtime tests have passed at this checkpoint. Independent review remains pending.
 
-Next, use the candidate constraints to prepare a logical database design and data dictionary. Keep creator subscription scope, beneficiary attribution, pass recovery, and lease authority explicit until reviewed. See the [decision register](adr/README.md). Production development remains gated.
+Keep creator subscription scope, beneficiary attribution, pass recovery, and lease authority explicit until reviewed. See the [decision register](adr/README.md). Production development remains gated.
 
 ## Product scope update
 

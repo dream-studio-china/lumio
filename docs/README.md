@@ -10,10 +10,13 @@ Start with [project status](STATUS.md) and the [product requirements](00-project
 | Policies | [Audience and lifecycle design](02-architecture/POLICIES.md) covers ratings, channels, language, and retention. |
 | Viewing experience | [Discovery and continuous viewing](07-frontend/PRODUCT_DIRECTION.md) defines home layouts, channels, and proposed interaction rules. |
 | Domain | [Domain model](03-domain/DOMAIN_MODEL.md) defines ownership and stable identities. [Transitions](03-domain/TRANSITIONS.md) describes transaction and recovery rules. |
+| Database | [Logical ERDs and transactions](04-design/DATABASE_DESIGN.md), [data dictionary](04-design/DATA_DICTIONARY.md), and [database validation](specifications/DATABASE_REVIEW.md) |
 | Design review | [Domain review](specifications/DOMAIN_REVIEW.md) maps requirements to tests and database design inputs. |
 | Commerce | [Transactions and entitlements](03-domain/COMMERCE.md) covers individual titles, collections, subscriptions, memberships, points, and manual settlement. |
 | Acceptance | [Business scenarios](specifications/BUSINESS.md) covers submissions, purchases, playback, and settlement. |
 | Architecture | [High-level design](02-architecture/HLD.md) defines ownership, trust boundaries, publication, and playback checks. |
+| API contracts | [Design](04-design/API_DESIGN.md), [client](04-design/contracts/client.openapi.yaml), [staff](04-design/contracts/staff.openapi.yaml), [internal](04-design/contracts/internal.openapi.yaml), [events](04-design/contracts/events.schema.json), and [review](specifications/API_REVIEW.md) |
+| Authorization | [Decision rules](06-security/AUTHORIZATION.md), [action matrix](06-security/ACTIONS.csv), and [validation](specifications/AUTHORIZATION_REVIEW.md) |
 | Security | [Threat model](06-security/THREAT_MODEL.md) lists risks, proposed owners, tests, and residual exposure. |
 | Capacity | [Capacity model](11-budget/CAPACITY.md) estimates import, growth, encoding, and moderation workloads. |
 | Research | [Feasibility](01-research/FEASIBILITY.md) records framework, distribution, pricing, and local findings. |

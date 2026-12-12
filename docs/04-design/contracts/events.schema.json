@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lumio:events:v1",
+  "title": "Lumio internal domain events v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "aggregate_kind",
+        "aggregate_id",
+        "aggregate_version",
+        "sequence",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "type": "string",
+          "const": "VideoPublished"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "aggregate_kind": {
+          "type": "string",
+          "const": "video"
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "revision_id",
+            "release_id",
+            "generation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "revision_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "release_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "aggregate_kind",
+        "aggregate_id",
+        "aggregate_version",
+        "sequence",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "type": "string",
+          "const": "VideoWithdrawn"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "aggregate_kind": {
+          "type": "string",
+          "const": "video"
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "generation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "aggregate_kind",
+        "aggregate_id",
+        "aggregate_version",
+        "sequence",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "type": "string",
+          "const": "ReceiptConfirmed"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "aggregate_kind": {
+          "type": "string",
+          "const": "receipt"
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "order_id",
+            "allocation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "allocation": {
+              "type": "string",
+              "enum": [
+                "funding",
+                "surplus",
+                "held"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "aggregate_kind",
+        "aggregate_id",
+        "aggregate_version",
+        "sequence",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "type": "string",
+          "const": "GrantRevoked"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "aggregate_kind": {
+          "type": "string",
+          "const": "grant"
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "account_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "event_id",
+        "event_type",
+        "schema_version",
+        "aggregate_kind",
+        "aggregate_id",
+        "aggregate_version",
+        "sequence",
+        "occurred_at",
+        "correlation_id",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "type": "string",
+          "const": "AssessmentFrozen"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "aggregate_kind": {
+          "type": "string",
+          "const": "assessment"
+        },
+        "aggregate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregate_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "batch_id",
+            "channel_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "batch_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "channel_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

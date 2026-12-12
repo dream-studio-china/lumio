@@ -1,0 +1,56 @@
+action,realm,roles,resource,checks
+catalog.list,audience,guest|account,video,public visible
+catalog.open,audience,guest|account,video,visible
+playback.preview,audience,guest|account,video,visible preview capacity
+playback.full,audience,guest|account,video,visible coverage capacity
+playback.renew,audience,guest|account,session,visible session current_scope
+playback.key,audience,guest|account,key,visible session current_scope key_scope
+library.read,personal,account,library,self
+library.write,personal,account,library,self
+order.read,personal,account,order,self
+wallet.read,personal,account,wallet,self
+checkout.confirm,personal,account,order,self eligible_offer confirmed
+points.spend,personal,account,wallet,self eligible_offer confirmed uncovered
+points.tip,personal,account,wallet,self recipient confirmed
+subscription.cancel,personal,account,subscription,self confirmed
+channel.follow,personal,account,channel,accessible
+video.like,personal,account,video,visible
+comment.create,personal,account,video,visible
+comment.remove_own,personal,account,comment,self
+report.create,personal,account,resource,reportable
+submission.create,channel,owner|editor,channel,quota
+submission.edit,channel,owner|editor,submission,editable
+submission.preview,channel,owner|editor,revision,draft_scope
+publication.schedule,channel,owner|publisher,revision,revision_current
+publication.withdraw,channel,owner|publisher,video,reason
+offer.edit,channel,owner|publisher,offer,price_bounds
+member.manage,channel,owner,channel,delegable owner_retained
+page.publish,channel,owner|designer,page,sanitized
+post.publish,channel,owner|editor,post,post_policy
+comment.hide,channel,owner|moderator,comment,reason
+analytics.read,channel,owner|analyst,channel,aggregate_only
+earnings.read,channel,owner|finance,channel,financial_projection
+review.inspect,staff,reviewer,revision,assigned review_scope
+review.decide,staff,reviewer,revision,assigned independent revision_current reason
+rating.decide,staff,reviewer,revision,assigned independent revision_current reason
+trust.change,staff,trust_admin,channel,independent reason
+report.resolve,staff,reviewer,report,assigned independent reason
+publication.suspend,staff,reviewer,video,assigned independent reason
+staff.assign,staff,access_admin,account,independent delegable reason
+payment.reconcile,staff,payment_ops,receipt,assigned reason
+assessment.record,staff,assessor,assessment,independent evidence reason
+settlement.freeze,staff,settler,batch,independent assessed reason
+settlement.record,staff,settler,batch,independent frozen payment_proof reason
+audit.read,staff,auditor,audit,restricted_fields reason
+job.claim,service,worker,queue,queue_scope
+job.heartbeat,service,worker,job,job_binding
+job.complete,service,worker,job,job_binding manifest
+source.read,service,worker,source,job_binding object_scope
+candidate.write,service,worker,candidate,job_binding object_scope
+job.key,service,worker,key,job_binding key_scope
+release.commit,service,publisher,revision,revision_current publication_ready
+delivery.read,service,edge,asset,delivery_scope
+key.issue,service,key_service,key,session current_scope key_scope visible
+payment.ingest,service,payment_adapter,event,verified_event
+grant.fulfill,service,fulfillment,line,funded matching_effect
+archive.expire,service,archiver,archive,due no_hold version_match

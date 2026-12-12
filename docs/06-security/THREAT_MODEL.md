@@ -1,6 +1,6 @@
 # Initial threat model and acceptance
 
-Draft · 2026-12-12 · [Architecture](../02-architecture/HLD.md) · [Security requirements](../LUMIO_PROJECT_CONTEXT.md). All tests are pending. Use project-owned isolated environments only. Owners are proposed.
+Draft · 2026-12-12 · [Architecture](../02-architecture/HLD.md) · [Security requirements](../LUMIO_PROJECT_CONTEXT.md). The integration tests below are pending. See [offline authorization evidence](../specifications/AUTHORIZATION_REVIEW.md) for limited model checks. Use project-owned isolated environments only. Owners are proposed.
 
 | Test and owner | Risk and control | Pass condition |
 |---|---|---|

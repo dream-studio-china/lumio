@@ -12,5 +12,7 @@
 | ADR-006 Creator attribution | Sale-time channel associations with separately assessed payee or versioned beneficiary agreements | TEST-16, TEST-30, and TEST-33 across management changes |
 | ADR-007 Viewing pass recovery | Durable binding with external stream leases or a single PostgreSQL coordination boundary | TEST-03 and TEST-31, reconnect grace, failed-start remedy, and measured contention |
 | ADR-008 Receipt allocation | One funding receipt per obligation or explicit split allocation | TEST-14 and TEST-34, provider settlement and partial reversal semantics |
+| ADR-009 Channel delegation | One role per channel member with fixed profiles or explicit combinations of roles | TEST-29, TEST-33, TEST-40, and studio staffing needs |
+| ADR-010 Staff separation | Distinct assessment and settlement operators or a documented compensating review process | TEST-16, TEST-42, staffing coverage, and audit requirements |
 
 Record the date, approver, evidence, choice, rejected alternatives, consequences, and rollback plan. No ADR has been accepted.

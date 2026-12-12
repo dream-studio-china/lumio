@@ -1,0 +1,2705 @@
+openapi: 3.1.1
+info:
+  title: Lumio client API
+  version: 0.1.0-draft
+  description: Design only. No live host. Apply the action matrix and API design rules.
+servers:
+- url: /api/v1
+paths:
+  /videos:
+    get:
+      operationId: catalog_list
+      summary: Browse eligible public titles
+      tags:
+      - audience
+      security:
+      - Account: []
+      - Guest: []
+      x-action: catalog.list
+      x-resource: video
+      x-test: TEST-41
+      x-domain: Catalog
+      x-relation: videos
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: category_id
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Browse eligible public titles
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /videos/{video_id}:
+    get:
+      operationId: catalog_open
+      summary: Read a visible title and applicable offers
+      tags:
+      - audience
+      security:
+      - Account: []
+      - Guest: []
+      x-action: catalog.open
+      x-resource: video
+      x-test: TEST-41
+      x-domain: Catalog
+      x-relation: videos
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read a visible title and applicable offers
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /videos/{video_id}/previews:
+    post:
+      operationId: playback_preview
+      summary: Start a bounded audience preview
+      tags:
+      - audience
+      security:
+      - Account: []
+      - Guest: []
+      x-action: playback.preview
+      x-resource: video
+      x-test: TEST-41
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewStart'
+      responses:
+        '201':
+          description: Start a bounded audience preview
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewSession'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /videos/{video_id}/sessions:
+    post:
+      operationId: playback_full
+      summary: Start authorized full playback without charging
+      tags:
+      - audience
+      security:
+      - Account: []
+      - Guest: []
+      x-action: playback.full
+      x-resource: video
+      x-test: TEST-41
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Start'
+      responses:
+        '201':
+          description: Start authorized full playback without charging
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FullSession'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sessions/{session_id}/renewals:
+    post:
+      operationId: playback_renew
+      summary: Renew an existing scope after checking rights
+      tags:
+      - audience
+      security:
+      - Account: []
+      - Guest: []
+      x-action: playback.renew
+      x-resource: session
+      x-test: TEST-41
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Renew'
+      responses:
+        '200':
+          description: Renew an existing scope after checking rights
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sessions/{session_id}/keys/{key_id}:
+    get:
+      operationId: playback_key
+      summary: Read the authorized HLS key
+      tags:
+      - audience
+      security:
+      - Playback: []
+      x-action: playback.key
+      x-resource: key
+      x-test: TEST-41
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: key_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read the authorized HLS key
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+                description: Exactly 16 raw octets. Never log or cache.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/library:
+    get:
+      operationId: library_read
+      summary: List the current account library
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: library.read
+      x-resource: library
+      x-test: TEST-39
+      x-domain: Library
+      x-relation: saved_titles
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      responses:
+        '200':
+          description: List the current account library
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Library'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/library/{video_id}:
+    put:
+      operationId: library_write
+      summary: Set the saved state of a title
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: library.write
+      x-resource: library
+      x-test: TEST-39
+      x-domain: Library
+      x-relation: saved_titles
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Save'
+      responses:
+        '200':
+          description: Set the saved state of a title
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/orders/{order_id}:
+    get:
+      operationId: order_read
+      summary: Read payment and fulfillment states independently
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: order.read
+      x-resource: order
+      x-test: TEST-42
+      x-domain: Commerce
+      x-relation: orders
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read payment and fulfillment states independently
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/wallet:
+    get:
+      operationId: wallet_read
+      summary: Read available points after expiry
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: wallet.read
+      x-resource: wallet
+      x-test: TEST-42
+      x-domain: Points
+      x-relation: points_accounts
+      responses:
+        '200':
+          description: Read available points after expiry
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/orders/{order_id}/confirmations:
+    post:
+      operationId: checkout_confirm
+      summary: Confirm the quoted checkout once
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: checkout.confirm
+      x-resource: order
+      x-test: TEST-42
+      x-domain: Commerce
+      x-relation: orders
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirm'
+      responses:
+        '200':
+          description: Confirm the quoted checkout once
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkout'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/wallet/purchases:
+    post:
+      operationId: points_spend
+      summary: Debit points and issue the matching grant atomically
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: points.spend
+      x-resource: wallet
+      x-test: TEST-42
+      x-domain: Points
+      x-relation: points_accounts
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Spend'
+      responses:
+        '201':
+          description: Debit points and issue the matching grant atomically
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/wallet/tips:
+    post:
+      operationId: points_tip
+      summary: Record a voluntary tip without a grant
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: points.tip
+      x-resource: wallet
+      x-test: TEST-42
+      x-domain: Points
+      x-relation: points_accounts
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tip'
+      responses:
+        '201':
+          description: Record a voluntary tip without a grant
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/subscriptions/{subscription_id}/cancellations:
+    post:
+      operationId: subscription_cancel
+      summary: Stop renewal while retaining funded coverage
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: subscription.cancel
+      x-resource: subscription
+      x-test: TEST-42
+      x-domain: Commerce
+      x-relation: subscriptions
+      parameters:
+      - name: subscription_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cancel'
+      responses:
+        '200':
+          description: Stop renewal while retaining funded coverage
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/follows/{channel_id}:
+    put:
+      operationId: channel_follow
+      summary: Set free follow state
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: channel.follow
+      x-resource: channel
+      x-test: TEST-39
+      x-domain: Community
+      x-relation: follows
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Toggle'
+      responses:
+        '200':
+          description: Set free follow state
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/likes/{video_id}:
+    put:
+      operationId: video_like
+      summary: Set like state
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: video.like
+      x-resource: video
+      x-test: TEST-39
+      x-domain: Community
+      x-relation: reactions
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Toggle'
+      responses:
+        '200':
+          description: Set like state
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /videos/{video_id}/comments:
+    post:
+      operationId: comment_create
+      summary: Post a plain text comment
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: comment.create
+      x-resource: video
+      x-test: TEST-39
+      x-domain: Community
+      x-relation: comments
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Comment'
+      responses:
+        '201':
+          description: Post a plain text comment
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/comments/{comment_id}:
+    delete:
+      operationId: comment_remove_own
+      summary: Remove a personal comment
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: comment.remove_own
+      x-resource: comment
+      x-test: TEST-39
+      x-domain: Community
+      x-relation: comments
+      parameters:
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: Remove a personal comment
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/reports:
+    post:
+      operationId: report_create
+      summary: File a report without revealing other reporters
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: report.create
+      x-resource: resource
+      x-test: TEST-39
+      x-domain: Moderation
+      x-relation: reports
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Report'
+      responses:
+        '201':
+          description: File a report without revealing other reporters
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions:
+    post:
+      operationId: submission_create
+      summary: Reserve upload capacity for a draft
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: submission.create
+      x-resource: channel
+      x-test: TEST-40
+      x-domain: Submission
+      x-relation: submissions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+      responses:
+        '201':
+          description: Reserve upload capacity for a draft
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions/{submission_id}/metadata:
+    put:
+      operationId: submission_edit
+      summary: Replace editable draft metadata
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: submission.edit
+      x-resource: submission
+      x-test: TEST-40
+      x-domain: Submission
+      x-relation: submissions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Edit'
+      responses:
+        '200':
+          description: Replace editable draft metadata
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/revisions/{revision_id}/preview:
+    post:
+      operationId: submission_preview
+      summary: Issue a draft-only review link
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: submission.preview
+      x-resource: revision
+      x-test: TEST-40
+      x-domain: Submission
+      x-relation: submissions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Inspect'
+      responses:
+        '200':
+          description: Issue a draft-only review link
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewLink'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/revisions/{revision_id}/schedule:
+    post:
+      operationId: publication_schedule
+      summary: Schedule the selected immutable revision
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: publication.schedule
+      x-resource: revision
+      x-test: TEST-40
+      x-domain: Catalog
+      x-relation: publication_schedules
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schedule'
+      responses:
+        '201':
+          description: Schedule the selected immutable revision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/videos/{video_id}/withdrawal:
+    post:
+      operationId: publication_withdraw
+      summary: Withdraw a published work
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: publication.withdraw
+      x-resource: video
+      x-test: TEST-40
+      x-domain: Catalog
+      x-relation: videos
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reasoned'
+      responses:
+        '200':
+          description: Withdraw a published work
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/offers/{offer_id}/price:
+    put:
+      operationId: offer_edit
+      summary: Create a new price version
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: offer.edit
+      x-resource: offer
+      x-test: TEST-40
+      x-domain: Commerce
+      x-relation: offer_versions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: offer_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceEdit'
+      responses:
+        '200':
+          description: Create a new price version
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/members/{account_id}:
+    put:
+      operationId: member_manage
+      summary: Assign or revoke a non-owner membership
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: member.manage
+      x-resource: channel
+      x-test: TEST-40
+      x-domain: Channels
+      x-relation: channel_members
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Member'
+      responses:
+        '200':
+          description: Assign or revoke a non-owner membership
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/pages/{page_id}/publication:
+    post:
+      operationId: page_publish
+      summary: Publish a sanitized channel page revision
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: page.publish
+      x-resource: page
+      x-test: TEST-40
+      x-domain: Channels
+      x-relation: page_revisions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: page_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Page'
+      responses:
+        '200':
+          description: Publish a sanitized channel page revision
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/posts:
+    post:
+      operationId: post_publish
+      summary: Create a channel post
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: post.publish
+      x-resource: post
+      x-test: TEST-40
+      x-domain: Community
+      x-relation: posts
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Post'
+      responses:
+        '201':
+          description: Create a channel post
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/comments/{comment_id}/hide:
+    post:
+      operationId: comment_hide
+      summary: Hide a comment within the channel
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: comment.hide
+      x-resource: comment
+      x-test: TEST-40
+      x-domain: Community
+      x-relation: comments
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reasoned'
+      responses:
+        '200':
+          description: Hide a comment within the channel
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/analytics:
+    get:
+      operationId: analytics_read
+      summary: Read aggregate channel statistics
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: analytics.read
+      x-resource: channel
+      x-test: TEST-40
+      x-domain: Earnings
+      x-relation: viewings
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read aggregate channel statistics
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analytics'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/earnings:
+    get:
+      operationId: earnings_read
+      summary: List channel assessments without viewer identities
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: earnings.read
+      x-resource: channel
+      x-test: TEST-40
+      x-domain: Earnings
+      x-relation: assessments
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      responses:
+        '200':
+          description: List channel assessments without viewer identities
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Earnings'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  securitySchemes:
+    Account:
+      type: http
+      scheme: bearer
+      description: Account session, transport proposed.
+    Guest:
+      type: apiKey
+      name: lumio_guest
+      in: cookie
+      description: Scoped guest session.
+    Playback:
+      type: apiKey
+      name: lumio_playback
+      in: cookie
+      description: Proposed same-site session credential. ADR-002 remains open.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+  responses:
+    Error400:
+      description: invalid request
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_request
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error401:
+      description: authentication required
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - authentication_required
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error403:
+      description: forbidden playback locked
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - forbidden
+                - playback_locked
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error404:
+      description: not found
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - not_found
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error409:
+      description: state conflict quote changed idempotency conflict stream limit insufficient points stale lease
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - state_conflict
+                - quote_changed
+                - idempotency_conflict
+                - stream_limit
+                - insufficient_points
+                - stale_lease
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error422:
+      description: invalid input
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_input
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error429:
+      description: rate limited
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - rate_limited
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+    Error503:
+      description: temporarily unavailable
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - temporarily_unavailable
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+  schemas:
+    Analytics:
+      type: object
+      additionalProperties: false
+      required:
+      - channel_id
+      - views
+      - watch_ms
+      - as_of
+      properties:
+        channel_id:
+          $ref: '#/components/schemas/Id'
+        views:
+          $ref: '#/components/schemas/Count'
+        watch_ms:
+          $ref: '#/components/schemas/Count'
+        as_of:
+          $ref: '#/components/schemas/Time'
+    Cancel:
+      type: object
+      additionalProperties: false
+      required:
+      - confirmation_id
+      - expected_version
+      properties:
+        confirmation_id:
+          $ref: '#/components/schemas/Id'
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+    Catalog:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Title'
+          maxItems: 100
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 512
+    Checkout:
+      type: object
+      additionalProperties: false
+      required:
+      - order_id
+      - payment_attempt_id
+      - state
+      properties:
+        order_id:
+          $ref: '#/components/schemas/Id'
+        payment_attempt_id:
+          $ref: '#/components/schemas/Id'
+        state:
+          type: string
+          enum:
+          - pending
+          - confirmed
+        checkout_url:
+          $ref: '#/components/schemas/Link'
+    Comment:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        parent_id:
+          $ref: '#/components/schemas/Id'
+    Confirm:
+      type: object
+      additionalProperties: false
+      required:
+      - confirmation_id
+      - quote_id
+      - expected_total
+      properties:
+        confirmation_id:
+          $ref: '#/components/schemas/Id'
+        quote_id:
+          $ref: '#/components/schemas/Id'
+        expected_total:
+          $ref: '#/components/schemas/Cash'
+    Detail:
+      type: object
+      additionalProperties: false
+      required:
+      - video
+      - description
+      - offers
+      - release_id
+      properties:
+        video:
+          $ref: '#/components/schemas/Title'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+          maxItems: 100
+        release_id:
+          $ref: '#/components/schemas/Id'
+    Earnings:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Statement'
+          maxItems: 100
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 512
+    Edit:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - title
+      - description
+      - language
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        language:
+          type: string
+          minLength: 1
+          maxLength: 64
+    FullSession:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - viewing_id
+      - release_id
+      - scope
+      - playlist_url
+      - expires_at
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        viewing_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - full
+        playlist_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Id:
+      type: string
+      format: uuid
+    Inspect:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+    Library:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryItem'
+          maxItems: 100
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 512
+    Member:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - role
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        role:
+          type: string
+          enum:
+          - editor
+          - publisher
+          - designer
+          - moderator
+          - analyst
+          - finance
+          - revoke
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+      - order_id
+      - payment
+      - fulfillment
+      - total
+      - version
+      properties:
+        order_id:
+          $ref: '#/components/schemas/Id'
+        payment:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - failed
+          - reversed
+          - review
+        fulfillment:
+          type: string
+          enum:
+          - pending
+          - applied
+          - reversed
+          - held
+        total:
+          $ref: '#/components/schemas/Cash'
+        version:
+          $ref: '#/components/schemas/Positive'
+    Page:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - sanitized_revision_id
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        sanitized_revision_id:
+          $ref: '#/components/schemas/Id'
+    Post:
+      type: object
+      additionalProperties: false
+      required:
+      - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        image_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          maxItems: 10
+    PreviewSession:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - viewing_id
+      - release_id
+      - scope
+      - playlist_url
+      - expires_at
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        viewing_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - preview
+        playlist_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    PreviewStart:
+      type: object
+      additionalProperties: false
+      required:
+      - release_id
+      properties:
+        release_id:
+          $ref: '#/components/schemas/Id'
+        resume_viewing_id:
+          $ref: '#/components/schemas/Id'
+    PriceEdit:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - price
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        price:
+          $ref: '#/components/schemas/Price'
+    Purchase:
+      type: object
+      additionalProperties: false
+      required:
+      - debit_id
+      - grant_id
+      properties:
+        debit_id:
+          $ref: '#/components/schemas/Id'
+        grant_id:
+          $ref: '#/components/schemas/Id'
+        pass_id:
+          $ref: '#/components/schemas/Id'
+    Reasoned:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - reason
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        reason:
+          $ref: '#/components/schemas/Reason'
+    Renew:
+      type: object
+      additionalProperties: false
+      required:
+      - viewing_id
+      - release_id
+      properties:
+        viewing_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+    Report:
+      type: object
+      additionalProperties: false
+      required:
+      - target_kind
+      - target_id
+      - reason
+      properties:
+        target_kind:
+          type: string
+          enum:
+          - video
+          - comment
+          - post
+          - channel
+        target_id:
+          $ref: '#/components/schemas/Id'
+        reason:
+          $ref: '#/components/schemas/Reason'
+    Reservation:
+      type: object
+      additionalProperties: false
+      required:
+      - submission_id
+      - revision_id
+      - reservation_id
+      - upload_url
+      - expires_at
+      - version
+      properties:
+        submission_id:
+          $ref: '#/components/schemas/Id'
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        reservation_id:
+          $ref: '#/components/schemas/Id'
+        upload_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+        version:
+          $ref: '#/components/schemas/Positive'
+    Result:
+      type: object
+      additionalProperties: false
+      required:
+      - resource_id
+      - version
+      properties:
+        resource_id:
+          $ref: '#/components/schemas/Id'
+        version:
+          $ref: '#/components/schemas/Positive'
+    ReviewLink:
+      type: object
+      additionalProperties: false
+      required:
+      - revision_id
+      - preview_url
+      - expires_at
+      properties:
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        preview_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Save:
+      type: object
+      additionalProperties: false
+      required:
+      - saved
+      properties:
+        saved:
+          $ref: '#/components/schemas/Flag'
+    Schedule:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_generation
+      - due_at
+      - source_zone
+      properties:
+        expected_generation:
+          $ref: '#/components/schemas/Count'
+        due_at:
+          $ref: '#/components/schemas/Time'
+        source_zone:
+          type: string
+          minLength: 1
+          maxLength: 80
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - viewing_id
+      - release_id
+      - scope
+      - playlist_url
+      - expires_at
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        viewing_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - preview
+          - full
+        playlist_url:
+          $ref: '#/components/schemas/Link'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Spend:
+      type: object
+      additionalProperties: false
+      required:
+      - quote_id
+      - confirmation_id
+      - offer_version_id
+      - expected_points
+      properties:
+        quote_id:
+          $ref: '#/components/schemas/Id'
+        confirmation_id:
+          $ref: '#/components/schemas/Id'
+        offer_version_id:
+          $ref: '#/components/schemas/Id'
+        expected_points:
+          $ref: '#/components/schemas/Units'
+    Start:
+      type: object
+      additionalProperties: false
+      required:
+      - release_id
+      properties:
+        release_id:
+          $ref: '#/components/schemas/Id'
+        resume_viewing_id:
+          $ref: '#/components/schemas/Id'
+        pass_id:
+          $ref: '#/components/schemas/Id'
+    Submission:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - source_bytes
+      - source_digest
+      - rights_declaration
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        source_bytes:
+          $ref: '#/components/schemas/Units'
+        source_digest:
+          $ref: '#/components/schemas/Digest'
+        rights_declaration:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    Tip:
+      type: object
+      additionalProperties: false
+      required:
+      - channel_id
+      - points
+      - confirmation_id
+      properties:
+        channel_id:
+          $ref: '#/components/schemas/Id'
+        points:
+          $ref: '#/components/schemas/Units'
+        confirmation_id:
+          $ref: '#/components/schemas/Id'
+    Toggle:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      properties:
+        enabled:
+          $ref: '#/components/schemas/Flag'
+    Wallet:
+      type: object
+      additionalProperties: false
+      required:
+      - balance
+      - as_of
+      properties:
+        balance:
+          $ref: '#/components/schemas/Amount'
+        as_of:
+          $ref: '#/components/schemas/Time'
+    Amount:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,18})$
+    Cash:
+      type: object
+      additionalProperties: false
+      required:
+      - amount_minor
+      - currency
+      properties:
+        amount_minor:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+    Count:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    Digest:
+      type: string
+      pattern: ^[a-f0-9]{64}$
+    Flag:
+      type: boolean
+    LibraryItem:
+      type: object
+      additionalProperties: false
+      required:
+      - video_id
+      - saved
+      - position_ms
+      - mode
+      properties:
+        video_id:
+          $ref: '#/components/schemas/Id'
+        saved:
+          $ref: '#/components/schemas/Flag'
+        position_ms:
+          $ref: '#/components/schemas/Count'
+        mode:
+          type: string
+          enum:
+          - preview
+          - full
+    Link:
+      type: string
+      format: uri
+      pattern: ^https://
+    Offer:
+      type: object
+      additionalProperties: false
+      required:
+      - offer_version_id
+      - kind
+      - price
+      - terms
+      properties:
+        offer_version_id:
+          $ref: '#/components/schemas/Id'
+        kind:
+          type: string
+          enum:
+          - title
+          - collection
+          - creator_plan
+          - membership
+        price:
+          $ref: '#/components/schemas/Price'
+        terms:
+          type: string
+          minLength: 1
+          maxLength: 1500
+    Positive:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    Price:
+      oneOf:
+      - $ref: '#/components/schemas/Cash'
+      - $ref: '#/components/schemas/Points'
+    Reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+    Statement:
+      type: object
+      additionalProperties: false
+      required:
+      - assessment_id
+      - currency
+      - state
+      properties:
+        assessment_id:
+          $ref: '#/components/schemas/Id'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        state:
+          type: string
+          enum:
+          - pending
+          - assessed
+          - frozen
+          - paid
+        amount_minor:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,18})$
+      allOf:
+      - if:
+          properties:
+            state:
+              const: pending
+        then:
+          not:
+            required:
+            - amount_minor
+        else:
+          required:
+          - amount_minor
+    Time:
+      type: string
+      format: date-time
+    Title:
+      type: object
+      additionalProperties: false
+      required:
+      - video_id
+      - channel_id
+      - title
+      - duration_ms
+      - access
+      properties:
+        video_id:
+          $ref: '#/components/schemas/Id'
+        channel_id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        duration_ms:
+          $ref: '#/components/schemas/Positive'
+        access:
+          type: string
+          enum:
+          - free
+          - covered
+          - preview
+          - locked
+    Units:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+    Currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    Points:
+      type: object
+      additionalProperties: false
+      required:
+      - points
+      properties:
+        points:
+          $ref: '#/components/schemas/Units'

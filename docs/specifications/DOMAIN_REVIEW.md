@@ -29,6 +29,8 @@ Use synthetic identities, test media, a controllable clock, and a simulated paym
 
 ## Database design inputs
 
+The [logical design](../04-design/DATABASE_DESIGN.md) develops these candidates. See [TASK-22](DATABASE_REVIEW.md) for evidence and remaining validation.
+
 | Area | Candidate constraint or query to prove |
 |---|---|
 | Accounts and channels | Unique provider and subject pair. Active membership by channel and account. Prevent removal of the last owner under concurrency. |

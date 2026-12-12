@@ -1,0 +1,160 @@
+"""Validate design contracts offline. No application, credentials, or network required."""
+import csv
+import json
+import re
+from copy import deepcopy
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator as Validator, FormatChecker
+from openapi_spec_validator import validate
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs"
+CONTRACTS = DOCS / "04-design/contracts"
+with (DOCS / "06-security/ACTIONS.csv").open(encoding="utf-8") as stream:
+    rows = list(csv.DictReader(stream))
+matrix = {row["action"]: row for row in rows}
+operations = {}
+examples = 0
+uid = "df79abce-aec7-4a2c-a400-053195464d51"
+now = "2026-12-12T00:00:00Z"
+
+
+def require(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def example(schema, data, expected):
+    global examples
+    validator = Validator(schema, format_checker=FormatChecker())
+    errors = list(validator.iter_errors(data))
+    require((not errors) == expected, (data, [e.message for e in errors][:2]))
+    examples += 1
+
+
+dictionary = (DOCS / "04-design/DATA_DICTIONARY.md").read_text()
+relations = set(re.findall(r"^\| ([a-z_]+) \|", dictionary, re.M))
+domain = (DOCS / "03-domain/DOMAIN_MODEL.md").read_text()
+owners = set(re.findall(r"^\| (\w+) \|", domain, re.M))
+
+
+def load_contract(group):
+    doc = yaml.safe_load((CONTRACTS / f"{group}.openapi.yaml").read_text())
+    validate(doc)
+    require(doc["openapi"] == "3.1.1", group)
+    require(doc["servers"] == [{"url": {"client": "/api/v1", "staff": "/staff/v1",
+                                       "internal": "/internal/v1"}[group]}], group)
+    for path, methods in doc["paths"].items():
+        for method, op in methods.items():
+            action = op["x-action"]
+            require(action not in operations, action)
+            operations[action] = (doc, op)
+            row = matrix[action]
+            realm = row["realm"]
+            require({"service": "internal", "staff": "staff"}.get(realm, "client") == group, action)
+            require(op["tags"] == [realm] and op["x-resource"] == row["resource"], action)
+            require(op["operationId"] == action.replace(".", "_"), action)
+            require(op["x-test"] in review, action)
+            require(op["x-relation"] in relations and op["x-domain"] in owners, action)
+            schemes = {"service": ["Workload"], "staff": ["Staff"],
+                       "audience": ["Account", "Guest"]}.get(realm, ["Account"])
+            if action == "playback.key":
+                schemes = ["Playback"]
+            require(op["security"] == [{k: []} for k in schemes], action)
+            params = op.get("parameters", [])
+            placeholders = re.findall(r"{(\w+)}", path)
+            require(sorted(placeholders) == sorted(p["name"] for p in params
+                    if p.get("in") == "path" and p["required"]), action)
+            header = {"$ref": "#/components/parameters/IdempotencyKey"}
+            require((header in params) == (method != "get"), action)
+            if method != "get":
+                key = doc["components"]["parameters"]["IdempotencyKey"]
+                require(key["required"] and key["name"] == "Idempotency-Key", action)
+            require(("requestBody" in op) == (method in {"post", "put"}), action)
+            if "requestBody" in op:
+                require(op["requestBody"]["required"], action)
+            for status, response in op["responses"].items():
+                if "$ref" in response:
+                    response = doc["components"]["responses"][response["$ref"].split("/")[-1]]
+                if status != "204":
+                    require(response["headers"]["Cache-Control"]["schema"]["const"] == "no-store", action)
+                if status.startswith("4") or status.startswith("5"):
+                    require("application/problem+json" in response["content"], action)
+            if action in {"job.key", "playback.key"}:
+                require(list(op["responses"]["200"]["content"]) == ["application/octet-stream"], action)
+    print(group, sum(map(len, doc["paths"].values())), "operations validated")
+
+
+def body(action, status=None):
+    doc, op = operations[action]
+    container = op["requestBody"] if status is None else op["responses"][str(status)]
+    definition = container["content"]["application/json"]["schema"]
+    return {"components": doc["components"], **definition}
+
+
+review = (DOCS / "specifications/AUTHORIZATION_REVIEW.md").read_text()
+require(len(rows) == len(matrix), "Duplicate action in matrix")
+for group in ("client", "staff", "internal"):
+    load_contract(group)
+require(operations.keys() == matrix.keys(), "Missing actions")
+require(len({op["operationId"] for _, op in operations.values()}) == len(operations), "Duplicate ID")
+
+spend = dict(confirmation_id=uid, quote_id=uid, offer_version_id=uid, expected_points="50")
+example(body("points.spend"), spend, True)
+for change in ({"account_id": uid}, {"expected_points": 50}, {"expected_points": "0"},
+               {"expected_points": "-1"}, {"confirmation_id": "bad"}):
+    example(body("points.spend"), {**spend, **change}, False)
+example(body("points.spend"), {"quote_id": uid}, False)
+session = dict(session_id=uid, viewing_id=uid, release_id=uid, expires_at=now,
+               playlist_url="https://media.example.invalid/fixture.m3u8", scope="preview")
+for action, scope in (("playback.preview", "preview"), ("playback.full", "full")):
+    for requested in ("preview", "full"):
+        example(body(action, 201), dict(session, scope=requested), requested == scope)
+example(body("playback.preview"), {"release_id": uid, "pass_id": uid}, False)
+for action, method in (("source.read", "GET"), ("candidate.write", "PUT")):
+    for requested in ("GET", "PUT"):
+        example(body(action, 200), dict(url="https://storage.example.invalid/o", expires_at=now,
+                                      method=requested), method == requested)
+example(body("job.complete"), dict(step="encode", generation=0, manifest_id=uid, digest="a"*64), False)
+example(body("checkout.confirm"), dict(confirmation_id=uid, quote_id=uid,
+        expected_total={"amount_minor": "10.05", "currency": "USD"}), False)
+example(body("checkout.confirm"), dict(confirmation_id=uid, quote_id=uid,
+        expected_total={"amount_minor": "1005", "currency": "USD"}), True)
+
+receipt = dict(merchant="sandbox", event_ref="event1", receipt_ref="receipt1",
+               order_id=uid, kind="refunded", amount={"currency": "USD", "amount_minor": "1005"},
+               occurred_at=now, payload_digest="0"*64)
+example(body("payment.ingest"), receipt, False)
+example(body("payment.ingest"), dict(receipt, reversal_ref="ref1"), True)
+example(body("payment.ingest"), dict(receipt, kind="confirmed"), True)
+for state, amount, valid in [("pending", None, True), ("pending", "0", False),
+                             ("assessed", None, False), ("assessed", "0", True)]:
+    item = dict(assessment_id=uid, currency="USD", state=state)
+    if amount is not None:
+        item["amount_minor"] = amount
+    example(body("earnings.read", 200), {"items": [item]}, valid)
+
+events = json.loads((CONTRACTS / "events.schema.json").read_text())
+Validator.check_schema(events)
+samples = {
+    "VideoPublished": ("video", dict(revision_id=uid, release_id=uid, generation=1)),
+    "VideoWithdrawn": ("video", dict(generation=2)),
+    "ReceiptConfirmed": ("receipt", dict(order_id=uid, allocation="surplus")),
+    "GrantRevoked": ("grant", dict(account_id=uid)),
+    "AssessmentFrozen": ("assessment", dict(batch_id=uid, channel_id=uid)),
+}
+require(len(events["oneOf"]) == len(samples), "Unexpected event types")
+for name, (kind, payload) in samples.items():
+    event = dict(event_id=uid, event_type=name, schema_version=1, aggregate_kind=kind,
+                 aggregate_id=uid, aggregate_version=2, sequence=1, occurred_at=now,
+                 correlation_id=uid, payload=payload)
+    example(events, event, True)
+    for change in (dict(schema_version=2), dict(sequence=0), dict(aggregate_kind="unknown"),
+                   dict(payload={**payload, "token": "fixture"})):
+        example(events, {**event, **change}, False)
+    incomplete = deepcopy(event)
+    del incomplete["correlation_id"]
+    example(events, incomplete, False)
+print(len(operations), "unique action mappings,", len(samples), "events,", examples, "example checks passed")

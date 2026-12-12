@@ -1,0 +1,1285 @@
+openapi: 3.1.1
+info:
+  title: Lumio internal API
+  version: 0.1.0-draft
+  description: Design only. No live host. Apply the action matrix and API design rules.
+servers:
+- url: /internal/v1
+paths:
+  /jobs/claims:
+    post:
+      operationId: job_claim
+      summary: Claim available work for an authenticated worker
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: job.claim
+      x-resource: queue
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Claim'
+      responses:
+        '200':
+          description: Claim available work for an authenticated worker
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '204':
+          description: No eligible work. Back off before polling again.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /jobs/{job_id}/heartbeats:
+    post:
+      operationId: job_heartbeat
+      summary: Extend the current lease generation
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: job.heartbeat
+      x-resource: job
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Binding'
+      responses:
+        '200':
+          description: Extend the current lease generation
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /jobs/{job_id}/completion:
+    post:
+      operationId: job_complete
+      summary: Verify a manifest for the current attempt
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: job.complete
+      x-resource: job
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Complete'
+      responses:
+        '200':
+          description: Verify a manifest for the current attempt
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /jobs/{job_id}/source-access:
+    post:
+      operationId: source_read
+      summary: Issue a scoped source read URL
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: source.read
+      x-resource: source
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectRequest'
+      responses:
+        '200':
+          description: Issue a scoped source read URL
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRead'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /jobs/{job_id}/candidate-access:
+    post:
+      operationId: candidate_write
+      summary: Issue a candidate-only upload URL
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: candidate.write
+      x-resource: candidate
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectRequest'
+      responses:
+        '200':
+          description: Issue a candidate-only upload URL
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferWrite'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /jobs/{job_id}/key:
+    post:
+      operationId: job_key
+      summary: Obtain one job-bound encryption key
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: job.key
+      x-resource: key
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobKey'
+      responses:
+        '200':
+          description: Obtain one job-bound encryption key
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+                description: Exactly 16 raw octets. Never log or cache.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /revisions/{revision_id}/release:
+    post:
+      operationId: release_commit
+      summary: Atomically publish verified assets
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: release.commit
+      x-resource: revision
+      x-test: TEST-43
+      x-domain: Catalog
+      x-relation: releases
+      parameters:
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Publish'
+      responses:
+        '201':
+          description: Atomically publish verified assets
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /assets/{asset_id}/authorization:
+    post:
+      operationId: delivery_read
+      summary: Resolve an authorized edge cache miss
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: delivery.read
+      x-resource: asset
+      x-test: TEST-43
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: asset_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadAsset'
+      responses:
+        '200':
+          description: Resolve an authorized edge cache miss
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OriginReference'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /keys/{key_id}/authorization:
+    post:
+      operationId: key_issue
+      summary: Confirm current Core eligibility for Key Service
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: key.issue
+      x-resource: key
+      x-test: TEST-43
+      x-domain: Playback
+      x-relation: playback_sessions
+      parameters:
+      - name: key_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyRequest'
+      responses:
+        '200':
+          description: Confirm current Core eligibility for Key Service
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /payment-events:
+    post:
+      operationId: payment_ingest
+      summary: Accept a verified provider event from the payment adapter
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: payment.ingest
+      x-resource: event
+      x-test: TEST-43
+      x-domain: Payments
+      x-relation: provider_events
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptEvent'
+      responses:
+        '202':
+          description: Accept a verified provider event from the payment adapter
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /lines/{line_id}/fulfillment:
+    post:
+      operationId: grant_fulfill
+      summary: Apply a funded line effect once
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: grant.fulfill
+      x-resource: line
+      x-test: TEST-43
+      x-domain: Commerce
+      x-relation: fulfillments
+      parameters:
+      - name: line_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fulfill'
+      responses:
+        '200':
+          description: Apply a funded line effect once
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /archives/{archive_id}/expiration:
+    post:
+      operationId: archive_expire
+      summary: Claim an eligible archive version for deletion
+      tags:
+      - service
+      security:
+      - Workload: []
+      x-action: archive.expire
+      x-resource: archive
+      x-test: TEST-43
+      x-domain: Media
+      x-relation: archive_entries
+      parameters:
+      - name: archive_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Expire'
+      responses:
+        '202':
+          description: Claim an eligible archive version for deletion
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  securitySchemes:
+    Workload:
+      type: mutualTLS
+      description: Purpose-bound service identity mapped to the required role.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+  responses:
+    Error400:
+      description: invalid request
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_request
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error401:
+      description: authentication required
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - authentication_required
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error403:
+      description: forbidden playback locked
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - forbidden
+                - playback_locked
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error404:
+      description: not found
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - not_found
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error409:
+      description: state conflict quote changed idempotency conflict stream limit insufficient points stale lease
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - state_conflict
+                - quote_changed
+                - idempotency_conflict
+                - stream_limit
+                - insufficient_points
+                - stale_lease
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error422:
+      description: invalid input
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - invalid_input
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+    Error429:
+      description: rate limited
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - rate_limited
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+    Error503:
+      description: temporarily unavailable
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            - correlation_id
+            properties:
+              code:
+                type: string
+                enum:
+                - temporarily_unavailable
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+              correlation_id:
+                $ref: '#/components/schemas/Id'
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+  schemas:
+    Accepted:
+      type: object
+      additionalProperties: false
+      required:
+      - operation_id
+      - state
+      properties:
+        operation_id:
+          $ref: '#/components/schemas/Id'
+        state:
+          type: string
+          enum:
+          - pending
+          - recorded
+    Authorization:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - key_id
+      - release_id
+      - scope
+      - expires_at
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        key_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - preview
+          - full
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Binding:
+      type: object
+      additionalProperties: false
+      required:
+      - step
+      - generation
+      properties:
+        step:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generation:
+          $ref: '#/components/schemas/Positive'
+    Claim:
+      type: object
+      additionalProperties: false
+      required:
+      - queue
+      - worker_slot
+      properties:
+        queue:
+          type: string
+          minLength: 1
+          maxLength: 64
+        worker_slot:
+          type: string
+          minLength: 1
+          maxLength: 64
+    Complete:
+      type: object
+      additionalProperties: false
+      required:
+      - step
+      - generation
+      - manifest_id
+      - digest
+      properties:
+        step:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generation:
+          $ref: '#/components/schemas/Positive'
+        manifest_id:
+          $ref: '#/components/schemas/Id'
+        digest:
+          $ref: '#/components/schemas/Digest'
+    Expire:
+      type: object
+      additionalProperties: false
+      required:
+      - object_version
+      - expected_version
+      properties:
+        object_version:
+          type: string
+          minLength: 1
+          maxLength: 256
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+    Fulfill:
+      type: object
+      additionalProperties: false
+      required:
+      - funding_receipt_id
+      - effect
+      properties:
+        funding_receipt_id:
+          $ref: '#/components/schemas/Id'
+        effect:
+          type: string
+          enum:
+          - grant
+          - points_credit
+    Id:
+      type: string
+      format: uuid
+    JobKey:
+      type: object
+      additionalProperties: false
+      required:
+      - step
+      - generation
+      - key_id
+      properties:
+        step:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generation:
+          $ref: '#/components/schemas/Positive'
+        key_id:
+          $ref: '#/components/schemas/Id'
+    KeyRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - release_id
+      - scope
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - preview
+          - full
+    Lease:
+      type: object
+      additionalProperties: false
+      required:
+      - job_id
+      - revision_id
+      - step
+      - generation
+      - expires_at
+      properties:
+        job_id:
+          $ref: '#/components/schemas/Id'
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        step:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generation:
+          $ref: '#/components/schemas/Positive'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    ObjectRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - step
+      - generation
+      - object_id
+      properties:
+        step:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generation:
+          $ref: '#/components/schemas/Positive'
+        object_id:
+          $ref: '#/components/schemas/Id'
+    OriginReference:
+      type: object
+      additionalProperties: false
+      required:
+      - object_ref
+      - cache_key
+      - expires_at
+      properties:
+        object_ref:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        cache_key:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Publish:
+      type: object
+      additionalProperties: false
+      required:
+      - asset_set_id
+      - expected_generation
+      properties:
+        asset_set_id:
+          $ref: '#/components/schemas/Id'
+        expected_generation:
+          $ref: '#/components/schemas/Count'
+        schedule_id:
+          $ref: '#/components/schemas/Id'
+    ReadAsset:
+      type: object
+      additionalProperties: false
+      required:
+      - session_id
+      - release_id
+      - scope
+      - delivery_proof
+      properties:
+        session_id:
+          $ref: '#/components/schemas/Id'
+        release_id:
+          $ref: '#/components/schemas/Id'
+        scope:
+          type: string
+          enum:
+          - preview
+          - full
+        delivery_proof:
+          type: string
+          minLength: 1
+          maxLength: 4096
+    ReceiptEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - merchant
+      - event_ref
+      - receipt_ref
+      - order_id
+      - kind
+      - amount
+      - occurred_at
+      - payload_digest
+      properties:
+        merchant:
+          type: string
+          minLength: 1
+          maxLength: 100
+        event_ref:
+          type: string
+          minLength: 1
+          maxLength: 160
+        receipt_ref:
+          type: string
+          minLength: 1
+          maxLength: 160
+        order_id:
+          $ref: '#/components/schemas/Id'
+        kind:
+          type: string
+          enum:
+          - confirmed
+          - refunded
+          - chargeback
+        reversal_ref:
+          type: string
+          minLength: 1
+          maxLength: 160
+        amount:
+          $ref: '#/components/schemas/Cash'
+        occurred_at:
+          $ref: '#/components/schemas/Time'
+        payload_digest:
+          $ref: '#/components/schemas/Digest'
+      allOf:
+      - if:
+          properties:
+            kind:
+              const: confirmed
+        then:
+          not:
+            required:
+            - reversal_ref
+        else:
+          required:
+          - reversal_ref
+    Result:
+      type: object
+      additionalProperties: false
+      required:
+      - resource_id
+      - version
+      properties:
+        resource_id:
+          $ref: '#/components/schemas/Id'
+        version:
+          $ref: '#/components/schemas/Positive'
+    TransferRead:
+      type: object
+      additionalProperties: false
+      required:
+      - url
+      - method
+      - expires_at
+      properties:
+        url:
+          $ref: '#/components/schemas/Link'
+        method:
+          type: string
+          enum:
+          - GET
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    TransferWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - url
+      - method
+      - expires_at
+      properties:
+        url:
+          $ref: '#/components/schemas/Link'
+        method:
+          type: string
+          enum:
+          - PUT
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    Cash:
+      type: object
+      additionalProperties: false
+      required:
+      - amount_minor
+      - currency
+      properties:
+        amount_minor:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+    Count:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    Digest:
+      type: string
+      pattern: ^[a-f0-9]{64}$
+    Link:
+      type: string
+      format: uri
+      pattern: ^https://
+    Positive:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    Time:
+      type: string
+      format: date-time
+    Amount:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,18})$
+    Currency:
+      type: string
+      pattern: ^[A-Z]{3}$
