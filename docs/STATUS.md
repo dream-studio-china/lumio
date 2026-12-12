@@ -2,13 +2,17 @@
 
 **Draft. Isolated experiments can proceed. Production development has not started.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
 
-## Preparation closeout
+## Phase 1 · Foundation prerequisites
+
+The owner [limited TASK-28 to the foundation](specifications/IMPLEMENTATION.md#task-28--core-foundation) and accepted the [PostgreSQL 18.7 container results](../research/laravel-go/phase1-postgres.md) for the database prerequisite. Business routes, generated clients and real credential integration remain deferred. Independent review and production approval are still pending.
+
+The final [runtime probe](../research/laravel-go/phase1-runtime.md) passed 14 scenarios in three consecutive Linux arm64 runs. An independent run covered the earlier 12-scenario version. In each final run, ten denials and one authority outage prevented handler entry. Only the valid request completed; the injected error and panic were correlated with their responses. Both output streams were checked after shutdown. The default logger exposed synthetic error and panic text in the control. Filtering known markers in a test adapter does not establish safe production logging.
 
 **Phase 0 · isolated foundation experiments. Production TASK-28 has not started.** The [pinned starter](../research/laravel-go/README.md#test-55--starter-and-vue-delivery) ships React. A disposable Vue 3 adaptation preserved the Go layout and changed the asset entry and template. [Headless Chrome](../research/laravel-go/phase0-browser.md) verified mounting, two Inertia visits without reloading, and detection of a missing component. This does not validate the viewer prototype, Safari or authenticated navigation.
 
 | Boundary | Closing evidence | Remaining decision or test |
 |---|---|---|
-| Foundation | Clean Go build, invalid key rejection, loopback HTTP, Vue mounting and [migration rollback, replay and contention](../research/laravel-go/phase0-database.md) on isolated PostgreSQL 16.14 | PostgreSQL 18.7 initialization failed with shared memory permission denied. Retry [native.sh](../research/laravel-go/native.sh) on a compatible disposable host. Verify scoped access and correlated error redaction in the pinned starter. |
+| Foundation | Clean Go build, invalid key rejection, loopback HTTP, Vue mounting and migration rollback, replay and contention on isolated PostgreSQL [16.14](../research/laravel-go/phase0-database.md) and [18.7](../research/laravel-go/phase1-postgres.md) | Review the logging policy before adopting the starter. Host-native [native.sh](../research/laravel-go/native.sh) remains unverified after a shared memory denial; it is not required for TASK-28. |
 | Contracts and data | Planning, authorization, schema, event replay, database integrity and embedded publication checks passed again | Verify real handlers and adapters. Review the [open inventory](04-design/API_DESIGN.md#open-contract-inventory) and the physical design for the selected scope. |
 | Media and playback | Encrypted ladder, missing-key and local HTTP playback tests passed again | Browser playback, real storage, isolated workers, distributed enforcement and operational readiness require separate evidence. |
 | Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Obtain independent architecture and security review and record owner approval for the first change. All ten ADRs remain open. |

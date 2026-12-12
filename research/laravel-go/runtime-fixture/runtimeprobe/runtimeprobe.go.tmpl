@@ -1,0 +1,449 @@
+// Package runtimeprobe is a test-only fixture for the disposable Laravel Go
+// starter copy built by runtime_probe.py. It is never installed in an
+// application and registers one probe route only after the starter has been
+// copied to a temporary directory.
+package runtimeprobe
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+const (
+	// ProbePath is the only route this fixture registers.
+	ProbePath = "/__runtime/probe"
+
+	// The action, realm, target and channel are fixed here. Request fields
+	// such as X-Action, X-Realm, X-Target, X-Role and X-Principal-ID are
+	// deliberately ignored.
+	fixedAction        = "submission.edit"
+	FixedRealm         = "channel"
+	FixedTarget        = "submission-runtime-a"
+	fixedChannel       = "channel-runtime-1"
+	fixedPolicyVersion = "synthetic-runtime-v1"
+
+	// Synthetic marker values. Bearer and cookie markers are checked for
+	// absence without redaction. The three failure markers exercise the
+	// test-only redacting log handler.
+	validToken             = "synthetic-runtime-valid-bearer-v1"
+	viewerToken            = "synthetic-runtime-viewer-bearer-v1"
+	wrongRealmToken        = "synthetic-runtime-wrong-realm-bearer-v1"
+	forgedToken            = "synthetic-runtime-forged-bearer-v1"
+	missingMembershipToken = "synthetic-runtime-missing-membership-bearer-v1"
+	targetMismatchToken    = "synthetic-runtime-target-mismatch-bearer-v1"
+	channelMismatchToken   = "synthetic-runtime-channel-mismatch-bearer-v1"
+	inactiveChannelToken   = "synthetic-runtime-inactive-channel-bearer-v1"
+	nonEditableToken       = "synthetic-runtime-noneditable-bearer-v1"
+	wrongAuthorToken       = "synthetic-runtime-wrong-author-bearer-v1"
+	unavailableToken       = "synthetic-runtime-authority-down-bearer-v1"
+	cookieSecret           = "synthetic-runtime-cookie-secret-v1"
+	requestSecret          = "synthetic-runtime-request-secret-v1"
+	authoritySecret        = "synthetic-runtime-authority-secret-v1"
+	injectedSecret         = "synthetic-runtime-injected-secret-v1"
+	panicSecret            = "synthetic-runtime-panic-secret-v1"
+	authorityMessage       = "The authorization service is temporarily unavailable; retry the same request."
+	unauthenticated        = "unauthenticated"
+	forbidden              = "forbidden"
+	notFound               = "not_found"
+	authorityUnavailable   = "authority_unavailable"
+	internalError          = "internal_error"
+	stateConflict          = "state_conflict"
+)
+
+// session is the server-resolved authority record for one synthetic bearer.
+// Each fault case changes exactly one field from the valid allow case.
+type session struct {
+	User            models.User
+	Realm           string
+	TargetID        string
+	ChannelID       string
+	ChannelActive   bool
+	MembershipFound bool
+	Role            string
+	TargetAuthorID  int64
+	TargetEditable  bool
+}
+
+var (
+	entered   atomic.Int64
+	completed atomic.Int64
+
+	// Tokens are map keys and are never stored in a session, response or log.
+	sessionsByToken = map[string]session{
+		validToken: {
+			User:            models.User{ID: 1, Name: "Synthetic Owner"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  1,
+			TargetEditable:  true,
+		},
+		viewerToken: {
+			User:            models.User{ID: 2, Name: "Synthetic Viewer"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "viewer",
+			TargetAuthorID:  2,
+			TargetEditable:  true,
+		},
+		wrongRealmToken: {
+			User:            models.User{ID: 3, Name: "Synthetic Service"},
+			Realm:           "service",
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  3,
+			TargetEditable:  true,
+		},
+		missingMembershipToken: {
+			User:            models.User{ID: 4, Name: "Synthetic Without Membership"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: false,
+			Role:            "owner",
+			TargetAuthorID:  4,
+			TargetEditable:  true,
+		},
+		targetMismatchToken: {
+			User:            models.User{ID: 8, Name: "Synthetic Wrong Target"},
+			Realm:           FixedRealm,
+			TargetID:        "submission-runtime-other",
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  8,
+			TargetEditable:  true,
+		},
+		channelMismatchToken: {
+			User:            models.User{ID: 9, Name: "Synthetic Wrong Channel"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       "channel-runtime-other",
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  9,
+			TargetEditable:  true,
+		},
+		inactiveChannelToken: {
+			User:            models.User{ID: 5, Name: "Synthetic Inactive Channel"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   false,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  5,
+			TargetEditable:  true,
+		},
+		nonEditableToken: {
+			User:            models.User{ID: 6, Name: "Synthetic Noneditable Target"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  6,
+			TargetEditable:  false,
+		},
+		wrongAuthorToken: {
+			User:            models.User{ID: 7, Name: "Synthetic Wrong Author"},
+			Realm:           FixedRealm,
+			TargetID:        FixedTarget,
+			ChannelID:       fixedChannel,
+			ChannelActive:   true,
+			MembershipFound: true,
+			Role:            "owner",
+			TargetAuthorID:  99,
+			TargetEditable:  true,
+		},
+	}
+
+	sessionsByUser = func() map[int64]session {
+		users := make(map[int64]session, len(sessionsByToken))
+		for _, s := range sessionsByToken {
+			users[s.User.ID] = s
+		}
+		return users
+	}()
+)
+
+// Register adds the probe route to the starter's web router. The route is
+// registered only in the disposable copy.
+func Register(route *routing.Router) {
+	route.Get(ProbePath, Probe).
+		Middleware(auth.Via[models.User](Resolve), Authorize{})
+}
+
+// Resolve is the real Laravel Go auth.Via resolver. It reads only the opaque
+// bearer token, then returns the synthetic principal that the server mapped
+// to that token. Unknown and missing tokens are guests.
+func Resolve(r *web.Request) (*models.User, error) {
+	token := bearerToken(r)
+	if token == "" {
+		return nil, nil
+	}
+	if token == unavailableToken {
+		// The raw cause is kept out of the public message. The sentinel
+		// marker is only present so the redaction test can verify that an
+		// underlying cause never reaches the response or runtime log.
+		return nil, &web.Error{
+			Status:  http.StatusServiceUnavailable,
+			Message: authorityMessage,
+			Header:  http.Header{"Retry-After": {"1"}},
+			Err:     fmt.Errorf("authority lookup failed: %s", authoritySecret),
+		}
+	}
+	s, ok := sessionsByToken[token]
+	if !ok {
+		return nil, nil
+	}
+	u := s.User
+	return &u, nil
+}
+
+// Authorize enforces one fixed action, realm, target and channel. The principal
+// has already been resolved by auth.Via. Every request field that could name a
+// different action, realm, target, principal or role is ignored.
+type Authorize struct{}
+
+func (Authorize) Handle(r *web.Request, next web.Next) *web.Response {
+	user := auth.User[models.User](r)
+	if user == nil {
+		return deny(r, http.StatusUnauthorized, unauthenticated, "session_missing")
+	}
+	session, ok := sessionsByUser[user.ID]
+	if !ok {
+		return deny(r, http.StatusUnauthorized, unauthenticated, "session_missing")
+	}
+	switch {
+	case session.Realm != FixedRealm:
+		return deny(r, http.StatusForbidden, forbidden, "realm_mismatch")
+	case session.TargetID != FixedTarget:
+		return deny(r, http.StatusNotFound, notFound, "target_out_of_scope")
+	case session.ChannelID != fixedChannel:
+		return deny(r, http.StatusNotFound, notFound, "channel_mismatch")
+	case !session.ChannelActive:
+		return deny(r, http.StatusNotFound, notFound, "channel_inactive")
+	case !session.MembershipFound:
+		return deny(r, http.StatusForbidden, forbidden, "membership_missing")
+	case session.Role != "owner" && session.Role != "editor":
+		return deny(r, http.StatusForbidden, forbidden, "role_missing")
+	case session.TargetAuthorID != user.ID:
+		return deny(r, http.StatusForbidden, forbidden, "not_author")
+	case !session.TargetEditable:
+		return deny(r, http.StatusConflict, stateConflict, "target_not_editable")
+	}
+
+	slog.InfoContext(r, "probe decision", "outcome", "allow")
+	return finish(next(r))
+}
+
+// Probe is the protected operation. It records entry, then either completes an
+// in-memory effect or injects a sanitized failure. No domain store or external
+// service is touched.
+func Probe(r *web.Request) *web.Response {
+	entered.Add(1)
+
+	switch r.Header.Get("X-Probe-Failure") {
+	case "injected":
+		return web.Fail(fmt.Errorf("probe: injected runtime failure: %s", injectedSecret))
+	case "panic":
+		panic("probe: recovered runtime panic: " + panicSecret)
+	}
+
+	completed.Add(1)
+	return web.NoContent()
+}
+
+type decisionError struct {
+	status int
+	code   string
+}
+
+func (e *decisionError) Error() string   { return e.code }
+func (e *decisionError) StatusCode() int { return e.status }
+
+func deny(r *web.Request, status int, code, outcome string) *web.Response {
+	slog.InfoContext(r, "probe decision", "outcome", outcome)
+	return finish(web.Fail(&decisionError{status: status, code: code}))
+}
+
+type problem struct {
+	Code          string `json:"code"`
+	Message       string `json:"message"`
+	CorrelationID string `json:"correlation_id"`
+}
+
+var messages = map[string]string{
+	unauthenticated:      "Authentication is required.",
+	forbidden:            "The request is not permitted.",
+	notFound:             "The resource is unavailable.",
+	stateConflict:        "The resource changed; read it again.",
+	authorityUnavailable: authorityMessage,
+	internalError:        "The request failed.",
+}
+
+// Render makes every probe error a problem+json reply with the kernel's request
+// ID. It never interpolates the raw error, so internal reasons and causes do not
+// reach the visitor.
+func Render(r *web.Request, err error) *web.Response {
+	status := web.StatusOf(err)
+	code := publicCode(err)
+	res := web.JSON(problem{
+		Code:          code,
+		Message:       messages[code],
+		CorrelationID: r.ID(),
+	}).WithStatus(status)
+	res.Header.Set("Content-Type", "application/problem+json")
+	res.Header.Set("Cache-Control", "no-store")
+	if status == http.StatusServiceUnavailable {
+		res.Header.Set("Retry-After", "1")
+	}
+
+	return res
+}
+
+func publicCode(err error) string {
+	if de, ok := errors.AsType[*decisionError](err); ok {
+		return de.code
+	}
+	if errors.Is(err, auth.ErrUnauthenticated) {
+		return unauthenticated
+	}
+	switch status := web.StatusOf(err); {
+	case status == http.StatusUnauthorized:
+		return unauthenticated
+	case status == http.StatusServiceUnavailable:
+		return authorityUnavailable
+	case status == http.StatusNotFound:
+		return notFound
+	case status >= http.StatusInternalServerError:
+		return internalError
+	default:
+		return forbidden
+	}
+}
+
+// Respond adds the fixed probe facts to every error response, including errors
+// produced before Authorize runs.
+func Respond(_ *web.Request, res *web.Response, _ error) *web.Response {
+	return finish(res)
+}
+
+func finish(res *web.Response) *web.Response {
+	if res == nil {
+		res = web.NoContent()
+	}
+	res.Header.Set("Cache-Control", "no-store")
+	res.Header.Set("X-Probe-Action", fixedAction)
+	res.Header.Set("X-Probe-Realm", FixedRealm)
+	res.Header.Set("X-Probe-Target", FixedTarget)
+	res.Header.Set("X-Probe-Policy-Version", fixedPolicyVersion)
+	res.Header.Set("X-Probe-Entered", strconv.FormatInt(entered.Load(), 10))
+	res.Header.Set("X-Probe-Completed", strconv.FormatInt(completed.Load(), 10))
+
+	return res
+}
+
+func bearerToken(r *web.Request) string {
+	scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+
+	return strings.TrimSpace(token)
+}
+
+// RedactLogs is the test-only logging adapter. It runs inside the real Laravel
+// Go logger pipeline after the framework has attached request_id and before any
+// configured channel writes the record. It removes the known failure markers
+// from messages and string attributes, including panic messages and stacks.
+// It is marker-only replacement, not a general secret scrubber.
+func RedactLogs(next slog.Handler, _ *config.Env) (slog.Handler, error) {
+	return redactingHandler{
+		next:    next,
+		secrets: []string{authoritySecret, injectedSecret, panicSecret},
+	}, nil
+}
+
+type redactingHandler struct {
+	next    slog.Handler
+	secrets []string
+}
+
+func (h redactingHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return h.next.Enabled(ctx, level)
+}
+
+func (h redactingHandler) Handle(ctx context.Context, record slog.Record) error {
+	clean := slog.NewRecord(record.Time, record.Level, redact(record.Message, h.secrets), record.PC)
+	record.Attrs(func(attr slog.Attr) bool {
+		clean.AddAttrs(redactAttr(attr, h.secrets))
+		return true
+	})
+
+	return h.next.Handle(ctx, clean)
+}
+
+func (h redactingHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	clean := make([]slog.Attr, len(attrs))
+	for i, attr := range attrs {
+		clean[i] = redactAttr(attr, h.secrets)
+	}
+
+	return redactingHandler{next: h.next.WithAttrs(clean), secrets: h.secrets}
+}
+
+func (h redactingHandler) WithGroup(name string) slog.Handler {
+	return redactingHandler{next: h.next.WithGroup(name), secrets: h.secrets}
+}
+
+func redactAttr(attr slog.Attr, secrets []string) slog.Attr {
+	switch attr.Value.Kind() {
+	case slog.KindString:
+		attr.Value = slog.StringValue(redact(attr.Value.String(), secrets))
+	case slog.KindGroup:
+		attrs := attr.Value.Group()
+		clean := make([]slog.Attr, len(attrs))
+		for i, groupAttr := range attrs {
+			clean[i] = redactAttr(groupAttr, secrets)
+		}
+		attr.Value = slog.GroupValue(clean...)
+	}
+
+	return attr
+}
+
+func redact(text string, secrets []string) string {
+	for _, secret := range secrets {
+		text = strings.ReplaceAll(text, secret, "[redacted]")
+	}
+
+	return text
+}

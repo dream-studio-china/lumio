@@ -8,7 +8,7 @@ The [installation guide](https://laravel.com/go/docs/installation) describes a b
 
 The [pinned starter experiment](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) verified loopback HTTP and a separate Vue manifest build. A [Chrome probe](../../research/laravel-go/phase0-browser.md) then mounted the Vue build and followed Inertia links without a document reload. Safari, mobile browsers, SSR, hydration, authenticated routes and the viewer prototype remain unverified.
 
-Native PostgreSQL 18.7 initialization failed at the shared memory allocation step, and host-native `native.sh` remains unverified. A [disposable PostgreSQL 16.14 container](../../research/laravel-go/phase0-database.md) then passed migration rollback and replay plus contention across independent sessions. [TASK-01](../specifications/WEEK_01.md) now covers abrupt worker termination and replacement with local synthetic files. Concurrent valid submissions, Workflow recovery and the 18.7/`native.sh` path still need verification. Keep ADR-001 open.
+Host PostgreSQL 18.7 initialization failed at shared memory allocation; `native.sh` remains unverified. Disposable PostgreSQL [16.14](../../research/laravel-go/phase0-database.md) and [18.7](../../research/laravel-go/phase1-postgres.md) containers passed migration rollback, replay and contention across independent sessions. [TASK-01](../specifications/WEEK_01.md) covers abrupt worker termination and replacement with local synthetic files. Concurrent valid submissions and Workflow recovery still need verification. Keep ADR-001 open.
 
 ## OQ-02 · Cloudflare
 

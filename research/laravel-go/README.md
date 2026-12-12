@@ -4,6 +4,8 @@
 
 For TASK-28, see the [database suite](phase0-database.md), [Chrome navigation probe](phase0-browser.md) and [synthetic authorization recorder](phase0-scope.md). These are separate experiments, not an integrated application.
 
+Phase 1 adds the [PostgreSQL 18.7 rerun](phase1-postgres.md) and the [starter middleware and logging probe](phase1-runtime.md). The middleware uses synthetic authority data, not the PostgreSQL fixture. The default logging control intentionally exposes synthetic failure markers; never use real credentials or forward its captures to a log collector.
+
 ## Findings
 
 On macOS arm64, Go 1.27.5 built the framework root, PostgreSQL driver, queue and workflow packages at [go.laravel.com v0.3.0](https://github.com/laravel/go-framework/tree/v0.3.0). The [module](go.mod) and [checksums](go.sum) pin this experiment. Module verification and go vet passed. No application was scaffolded.
@@ -15,7 +17,7 @@ On macOS arm64, Go 1.27.5 built the framework root, PostgreSQL driver, queue and
 | Framework queue driver | Four top-level tests and eight subtests passed on isolated Redis 7.4.7, including competing reservations, delay, release and stale ownership | No Lumio worker or Redis restart |
 | Framework workflow | Five tests matched Workflow and passed, including journal replay and compensation | No external write or process death |
 | Native contention | Ten passes on a disposable PostgreSQL 16.14 container; a competing claim was skipped, two concurrent publishers produced one success and one denial, and a fresh connection read version 2 and one event | Synthetic schema; container fixture, not PostgreSQL 18.7 or host-native [native.sh](native.sh) |
-| Native PostgreSQL 18.7 | initdb failed at shmget with Operation not permitted | 18.7 and [native.sh](native.sh) remain unverified; the 16.14 fixture passed the same migration and contention assertions |
+| [PostgreSQL 18.7 container](phase1-postgres.md) | Two ten-iteration root-package runs passed with no skips, including migration rollback, replay and contention | The host `initdb` attempt failed at `shmget`; [native.sh](native.sh) remains unverified |
 
 The first lease received generation 1. Missing approval, missing outputs, a viewer role and forced expiry each left version 1 and zero events. Generation 2 reclaimed the job. Generation 1 could no longer publish. An injected error after updating the pointer and inserting the outbox row rolled both back. One successful retry and one rejected replay left version 2 and one event. This tests a single candidate. Actual media checks, authenticated permissions, event delivery and competing revisions remain open.
 
@@ -78,7 +80,7 @@ test -n "${LARAVEL_TEST_REDIS_URL:-}" || exit 1
 
 ## Decision still open
 
-Keep the publication invariant in one database transaction while evaluating Workflow for orchestration. Run the same drill through a durable Workflow journal and compare retry behavior and operational complexity with the explicit state machine. Revisit ADR-001 after the Workflow recovery drill and the PostgreSQL 18.7/`native.sh` checks. The reduced schema omits production policy and provenance checks.
+Keep the publication invariant in one database transaction while evaluating Workflow for orchestration. Run the same drill through a durable Workflow journal and compare retry behavior and operational complexity with the explicit state machine. Revisit ADR-001 after the Workflow recovery drill and maintenance review. The reduced schema omits production policy and provenance checks.
 
 ## TEST-55 · Starter and Vue delivery
 

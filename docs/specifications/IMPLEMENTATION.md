@@ -5,7 +5,7 @@ Proposed · 2026-12-12. No production task has started. Use the [engineering gui
 ## Before the first production change
 
 - Review the proposed scope with the owner and independent architecture and security reviewers. Record approval and unresolved dependencies against the [decision register](../adr/README.md). The pending state of a task below is never an approval.
-- Complete the necessary experiments for the selected change. For the foundation, verify a clean pinned Laravel Go starter, framework boot and request handling, native migration and rollback, transaction context and scoped access. The [pinned starter probe](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) covers startup and basic HTTP behavior. Native persistence and application authorization are still pending.
+- Complete the necessary experiments for the selected change. The [pinned starter probe](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) covers startup and basic HTTP behavior. The [PostgreSQL 18.7 fixture](../../research/laravel-go/phase1-postgres.md) covers native migration, replay, transaction rollback and contention on a reduced schema. The [runtime experiment](../../research/laravel-go/phase1-runtime.md) covers scoped access and correlated errors with synthetic authority. Review a logging policy that excludes raw error and panic values rather than relying on known-marker substitution.
 - Disposition the [open API inventory](../04-design/API_DESIGN.md#open-contract-inventory) with reviewers. Bind the applicable credentials and physical schema. Leave incomplete routes disabled. Verify contract samples against real handlers as they become available.
 
 ## Task map
@@ -31,6 +31,8 @@ Each row owns delivery of its listed actions. Domain write ownership remains wit
 ## First delivery
 
 ### TASK-28 · Core foundation
+
+**Owner scope decision · 2026-12-12.** Restrict the first change to the foundation, local health checks and test-only handlers. Defer all business routes, client generation and real credential integration to the relevant task reviews. The [open API inventory](../04-design/API_DESIGN.md#open-contract-inventory) stays disabled. The owner accepts the isolated PostgreSQL 18.7 container results for the database prerequisite; the unverified macOS `native.sh` path is not a blocker. This scope decision does not accept any ADR or replace independent review and approval of the first production change.
 
 Start with one pinned Laravel Go application under apps/core. Preserve starter layout. Add validated environment configuration, correlated redacted errors, isolated database tests and a build check. Use a test-only handler to prove realm selection and default denial. Do not expose business routes or enable paid services. Demonstrate a clean boot, rejection of invalid configuration without printing secrets, a repeatable migration and a forced transaction failure with no surviving write. Provide reproducible setup and teardown commands, exact versions and independent review evidence.
 
