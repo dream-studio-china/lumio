@@ -1,0 +1,146 @@
+[
+  {
+    "case": "121s-high",
+    "resolution": "640x360",
+    "encode_seconds": 2.474,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 7620752,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-high",
+    "resolution": "854x480",
+    "encode_seconds": 3.662,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 13217936,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-high",
+    "resolution": "1280x720",
+    "encode_seconds": 5.086,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 25240912,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-high",
+    "resolution": "1920x1080",
+    "encode_seconds": 11.353,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 50106912,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-low",
+    "resolution": "640x360",
+    "encode_seconds": 1.71,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 2701792,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-low",
+    "resolution": "854x480",
+    "encode_seconds": 2.195,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 3035664,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-low",
+    "resolution": "1280x720",
+    "encode_seconds": 3.128,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 3828272,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "121s-low",
+    "resolution": "1920x1080",
+    "encode_seconds": 5.026,
+    "segments": 21,
+    "start_pts": 1.48,
+    "segment_bytes": 3837264,
+    "playlist_bytes": 2336
+  },
+  {
+    "case": "13s-high",
+    "resolution": "360x640",
+    "encode_seconds": 0.327,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 873104,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-high",
+    "resolution": "480x854",
+    "encode_seconds": 0.352,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 1449328,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-high",
+    "resolution": "720x1280",
+    "encode_seconds": 0.63,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 2803680,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-high",
+    "resolution": "1080x1920",
+    "encode_seconds": 0.884,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 5624608,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-low",
+    "resolution": "360x640",
+    "encode_seconds": 0.208,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 308352,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-low",
+    "resolution": "480x854",
+    "encode_seconds": 0.253,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 354416,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-low",
+    "resolution": "720x1280",
+    "encode_seconds": 0.374,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 448592,
+    "playlist_bytes": 453
+  },
+  {
+    "case": "13s-low",
+    "resolution": "1080x1920",
+    "encode_seconds": 0.559,
+    "segments": 3,
+    "start_pts": 1.48,
+    "segment_bytes": 458928,
+    "playlist_bytes": 453
+  }
+]
