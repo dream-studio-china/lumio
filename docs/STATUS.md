@@ -4,7 +4,7 @@
 
 ## Phase 1 · Foundation prerequisites
 
-The owner [limited TASK-28 to the foundation](specifications/IMPLEMENTATION.md#task-28--core-foundation) and accepted the [PostgreSQL 18.7 container results](../research/laravel-go/phase1-postgres.md) for the database prerequisite. Business routes, generated clients and real credential integration remain deferred. Independent review and production approval are still pending.
+The owner [limited TASK-28 to the foundation](specifications/IMPLEMENTATION.md#task-28--core-foundation) and accepted the [PostgreSQL 18.7 container results](../research/laravel-go/phase1-postgres.md) for the database prerequisite. Business routes, generated clients and real credential integration remain deferred. The [first change review](specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review) lists the proposed boundaries, failure checks, rollback and pending decisions.
 
 The final [runtime probe](../research/laravel-go/phase1-runtime.md) passed 14 scenarios in three consecutive Linux arm64 runs. An independent run covered the earlier 12-scenario version. In each final run, ten denials and one authority outage prevented handler entry. Only the valid request completed; the injected error and panic were correlated with their responses. Both output streams were checked after shutdown. The default logger exposed synthetic error and panic text in the control. Filtering known markers in a test adapter does not establish safe production logging.
 

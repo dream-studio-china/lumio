@@ -46,6 +46,32 @@ These are reviewer recommendations for the [ten open ADRs](../adr/README.md). Ea
 
 Next, review physical storage and transactional guards for findings A and D against the [updated contracts](../04-design/API_DESIGN.md#cross-boundary-flows). The parallel viewer prototype can continue with synthetic fixtures. Keep route generation and real identity integration pending.
 
+## TASK-28 first change review
+
+**Proposed, not approved.** Review the [owner-scoped foundation](IMPLEMENTATION.md#task-28--core-foundation) against evidence snapshot `9021fa8`. The owner accepted the containerized database prerequisite and deferred all business operations. Neither decision authorizes production code. This review covers REQ-04 and REQ-11, DES-27 and DES-28 only.
+
+| Review question | Proposed boundary and acceptance check |
+|---|---|
+| What can the application serve? | Preserve the pinned starter layout in `apps/core`, not its sample registrations. Bind only to loopback. Allow local `GET /up` with no version, settings or dependency details. Inspect the full route inventory and probe `/`, `/api/version`, test paths and unsupported methods. No welcome page, API, channel, debug or test handler may be reachable. Verify Vue assets as build artifacts, not a public route. |
+| What can it change? | No business tables, seed data, schedules, jobs, external providers or live credentials. Boot and health must not mutate storage. Exercise migrations only in disposable test schemas: apply, replay, inject failure and verify no surviving changes from a fresh connection. See [PostgreSQL 18.7](../../research/laravel-go/phase1-postgres.md). |
+| What happens on failure? | Reject invalid configuration before listening. Generate a fresh request ID at ingress; never trust a caller-supplied ID. Return a generic error and the same ID as the associated log record. Keep scoped authorization tests outside the application route table. Require zero protected entries for denial or authority outage. |
+| What can leave the process? | Construct log records from time, severity, a fixed event code, validated status and the server-generated ID only. Drop raw messages, error values, stacks, arbitrary attributes and request data. This sacrifices diagnostic detail but avoids depending on known marker values. The [default logging control](../../research/laravel-go/phase1-runtime.md) exposed error and panic text. Do not copy its test filter into Core. |
+| How will reviewers falsify these claims? | Use fresh synthetic canaries in invalid settings, headers, cookies, query strings, nested attributes, errors and panic values. Inspect responses and both output streams through shutdown, including startup and logging failure. Reject missing expected events, uncorrelated IDs, raw fallback output or any canary. This covers only the local portion of [TEST-10](../06-security/THREAT_MODEL.md); TEST-44/45 remain offline checks and [TEST-55](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) is starter evidence. |
+
+Targeted checks from advisory review (not independent sign-off):
+
+- Build one Core module without research imports. Verify starter revision and checksum, strict TypeScript checks and the Vue manifest. Probe static paths too: no asset delivery, redirects or SPA fallback. Health must work without database or provider access.
+- Parse every enabled output with duplicate-key detection. Enforce exact types and trusted field sources even when nested groups or inherited attributes supply reserved names. Include framework startup and HTTP server errors. Never emit source paths or enable debug output.
+- Send concurrent requests with duplicate, malformed and reused IDs. Match each new ID across response header, error body and failure log. After an allowed test request, revoke membership or suspend the channel and retry with identical credentials. Assert no further handler entries, cache reads, key access or writes.
+
+Rollback: stop the local process, remove only its disposable test state and generated artifacts, revert the isolated foundation change and verify a clean rebuild. Never restore the unsafe default logger as a fallback. Reopen review before adding a route, persistent schema, credential transport, external sink or service.
+
+| Decision required before implementation | Record |
+|---|---|
+| Independent architecture review of the boundary and rollback | Pending — record reviewer, date, reviewed revision, findings and disposition. |
+| Independent security review of logging, ingress and default denial | Pending — record reviewer, date, reviewed revision, findings and disposition. |
+| Owner authorization to implement this exact change | Pending — record the decision after both reviews and resolution of blockers. |
+
 ## Review evidence
 
 The [authorization fixture](AUTHORIZATION_REVIEW.md) passed seven checks. [Contract validation](API_REVIEW.md) passed for 45 client, 12 staff and 12 internal operations, five event types and 128 example checks. [Catalog replay](API_REVIEW.md) passed five isolated cases. These observations cover declared contracts and synthetic state transitions. Independent verification is outstanding.
