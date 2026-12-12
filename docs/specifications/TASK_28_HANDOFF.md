@@ -1,6 +1,6 @@
 # TASK-28 · Independent review handoff
 
-Prepared 2026-12-13. **Pending both independent reviews and owner authorization.** This is a design review before implementation, not an application audit or a release decision.
+Prepared 2026-12-13. **Historical handoff; retain the checklists, not the former approval workflow.** The [subsequent owner decision](ARCHITECTURE_REVIEW.md#task-28-first-change-review) waived external reviews for TASK-28 only. No independent sign-off was received. The original instructions and blank record below are retained for traceability.
 
 **Evidence revision:** `a98cd782f72b5c6403c5a2ce6399a6877eb2b090`. This includes the earlier `9021fa8` runtime and database evidence, the `a34b1d3` criteria and both supplementary probes. This cover sheet was added afterwards. Review the evidence revision, not a moving branch.
 

@@ -48,7 +48,9 @@ Next, review physical storage and transactional guards for findings A and D agai
 
 ## TASK-28 first change review
 
-**Proposed, not approved.** Review the [owner-scoped foundation](IMPLEMENTATION.md#task-28--core-foundation) using the [checklists and review record](TASK_28_HANDOFF.md) for snapshot `a98cd78`, including the earlier `9021fa8` evidence. The owner accepted the containerized database prerequisite and deferred all business operations. Neither decision authorizes production code. This review covers REQ-04 and REQ-11, DES-27 and DES-28 only.
+**Owner decision · 2026-12-13 · TASK-28 only.** The owner waived the external architecture and security review prerequisites for the [local foundation](IMPLEMENTATION.md#task-28--core-foundation), replacing external sign-off with owner acceptance. Neither independent review was performed. Retain architecture and security analysis, fresh AI cross-review, tests and explicit owner acceptance. AI findings remain advisory. The owner requested preparation only; implementation has not been authorized.
+
+This exception covers REQ-04 and REQ-11, DES-27 and DES-28 only. Use the [original checklists](TASK_28_HANDOFF.md) for evidence snapshot `a98cd78`, including the earlier `9021fa8` evidence. The exception does not accept an ADR or apply to TASK-29, a scope expansion or deployment. Restore the normal review requirements at that boundary.
 
 | Review question | Proposed boundary and acceptance check |
 |---|---|
@@ -70,11 +72,12 @@ The [isolated log policy experiment](../../research/laravel-go/log-policy/README
 
 Rollback: stop the local process, remove only its disposable test state and generated artifacts, revert the isolated foundation change and verify a clean rebuild. Never restore the unsafe default logger as a fallback. Reopen review before adding a route, persistent schema, credential transport, external sink or service.
 
-| Decision required before implementation | Record |
+| Decision | Record |
 |---|---|
-| Independent architecture review of the boundary and rollback | Pending — record reviewer, date, reviewed revision, findings and disposition. |
-| Independent security review of logging, ingress and default denial | Pending — record reviewer, date, reviewed revision, findings and disposition. |
-| Owner authorization to implement this exact change | Pending — record the decision after both reviews and resolution of blockers. |
+| External architecture review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
+| External security review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
+| Owner authorization to start coding | Pending explicit instruction. Stop after preparation. |
+| Owner acceptance of the implemented foundation | Not yet applicable. Present the tested revision, reproduction steps, cross-review findings, unresolved risks and rollback evidence after implementation. |
 
 ## Review evidence
 

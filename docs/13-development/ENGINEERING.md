@@ -43,4 +43,4 @@ For review, inspect imports with Go package tooling and inspect SQL writes again
 
 ## Handoff for a change
 
-Record the task, requirement, design and test IDs, affected actors and data, failure and rollback behavior, commands run, environment, outcomes and outstanding evidence. Update the matching design and review records when behavior changes. Obtain independent code and security review before acceptance. Keep draft decisions explicit and link the relevant [ADR](../adr/README.md). Avoid marking a task complete based only on generated code or a synthetic test.
+Record the task, requirement, design and test IDs, affected actors and data, failure and rollback behavior, commands run, environment, outcomes and outstanding evidence. Update the matching design and review records when behavior changes. Obtain independent code and security review before acceptance, except for the [TASK-28 owner acceptance procedure](../specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review). Keep draft decisions explicit and link the relevant [ADR](../adr/README.md). Avoid marking a task complete based only on generated code or a synthetic test.

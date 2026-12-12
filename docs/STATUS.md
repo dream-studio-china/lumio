@@ -4,11 +4,11 @@
 
 ## Phase 1 · Foundation prerequisites
 
-The [independent review handoff](specifications/TASK_28_HANDOFF.md) targets evidence revision `a98cd78`. Both reviewer records and the subsequent owner decision are pending.
+**TASK-28 is ready for a start instruction, not yet authorized.** On 2026-12-13 the owner chose [owner acceptance for TASK-28 only](specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review). Both external reviews were waived, not passed. Keep tests and AI cross-review. The [implementation sequence](specifications/IMPLEMENTATION.md#task-28--core-foundation) starts with a build-only scaffold once authorized. No application files have been created.
 
 The owner [limited TASK-28 to the foundation](specifications/IMPLEMENTATION.md#task-28--core-foundation) and accepted the [PostgreSQL 18.7 container results](../research/laravel-go/phase1-postgres.md) for the database prerequisite. Business routes, generated clients and real credential integration remain deferred. The [first change review](specifications/ARCHITECTURE_REVIEW.md#task-28-first-change-review) lists the proposed boundaries, failure checks, rollback and pending decisions.
 
-The [strict health entry point](../research/laravel-go/health-probe/README.md) limited tested requests to literal `GET /up`; registering only a health route was insufficient. A separate [five-field logging experiment](../research/laravel-go/log-policy/README.md) passed concurrent and race checks but demonstrated partial-record corruption on short writes. These two experiments have not been integrated. Independent architecture and security review and owner authorization remain pending.
+The [strict health entry point](../research/laravel-go/health-probe/README.md) limited tested requests to literal `GET /up`; registering only a health route was insufficient. A separate [five-field logging experiment](../research/laravel-go/log-policy/README.md) passed concurrent and race checks but demonstrated partial-record corruption on short writes. These two experiments have not been integrated.
 
 The final [runtime probe](../research/laravel-go/phase1-runtime.md) passed 14 scenarios in three consecutive Linux arm64 runs. An independent run covered the earlier 12-scenario version. In each final run, ten denials and one authority outage prevented handler entry. Only the valid request completed; the injected error and panic were correlated with their responses. Both output streams were checked after shutdown. The default logger exposed synthetic error and panic text in the control. Filtering known markers in a test adapter does not establish safe production logging.
 
@@ -19,7 +19,7 @@ The final [runtime probe](../research/laravel-go/phase1-runtime.md) passed 14 sc
 | Foundation | Clean Go build, invalid key rejection, loopback HTTP, Vue mounting and migration rollback, replay and contention on isolated PostgreSQL [16.14](../research/laravel-go/phase0-database.md) and [18.7](../research/laravel-go/phase1-postgres.md) | Review the logging policy before adopting the starter. Host-native [native.sh](../research/laravel-go/native.sh) remains unverified after a shared memory denial; it is not required for TASK-28. |
 | Contracts and data | Planning, authorization, schema, event replay, database integrity and embedded publication checks passed again | Verify real handlers and adapters. Review the [open inventory](04-design/API_DESIGN.md#open-contract-inventory) and the physical design for the selected scope. |
 | Media and playback | Encrypted ladder, missing-key and local HTTP playback tests passed again | Browser playback, real storage, isolated workers, distributed enforcement and operational readiness require separate evidence. |
-| Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Obtain independent architecture and security review and record owner approval for the first change. All ten ADRs remain open. |
+| Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Record the owner's start instruction and later acceptance separately. Normal review requirements apply beyond TASK-28. All ten ADRs remain open. |
 
 ## Development plan
 
