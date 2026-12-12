@@ -12,3 +12,8 @@ Read [status](docs/STATUS.md) and the [index](docs/README.md) first. Load only r
 - Keep Laravel Go Core modular and isolate media processing. Registered users can submit content. Full playback requires valid rights. Authorize before cache access. Never cache clear keys publicly or connect GPU nodes directly to the business database.
 - Keep experiments in research. Record versions, reproduction steps, results, and limitations. Never commit credentials, source footage, or sensitive logs.
 - Link tasks to requirements, designs, acceptance criteria, and failure cases. Record trade-offs in ADRs. Check links, consistency, and evidence before completion. Leave untested claims unverified. Do not self-approve changes.
+
+## OpenCode collaboration
+
+- The lead should delegate engineering work to the project subagents in `.opencode/opencode.jsonc`. Use `explore` for read-only discovery and `general` for work without a dedicated role. Pass reviewers the relevant diff and acceptance criteria.
+- Work only within assigned paths. Return changed files, checks actually run, failures and unresolved questions. Do not commit, push or deploy unless the owner explicitly requests it.

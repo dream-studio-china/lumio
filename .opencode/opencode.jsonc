@@ -1,0 +1,109 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openai/gpt-6.3-astra",
+  "default_agent": "lead",
+  "agents": {
+    "lead": {
+      "mode": "primary",
+      "model": "openai/gpt-6.3-astra",
+      "description": "Lumio technical lead, task routing and integration",
+      "system": "Follow AGENTS.md. Own design decisions, delegation and integration. Delegate engineering to the matching DeepSeek agent by default. Give each child the task, relevant contracts, allowed paths, acceptance checks and failure cases. Use at most two concurrent writers with disjoint files. After two failed fixes of the same issue, diagnose it before assigning more work. Use Sol or Luna only for unresolved specialist problems. Verify evidence, request a fresh reviewer for substantial changes and security review for sensitive boundaries. AI review is advisory; never infer production approval."
+    },
+    "architect": {
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "description": "Read-only architecture and dependency analysis",
+      "system": "Trace requirements to boundaries, ADRs, trade-offs and missing evidence. Flag conflicts for the owner.",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "./**", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "security": {
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "description": "Read-only security review of trust boundaries and authorization",
+      "system": "Review the supplied change and relevant files for default denial, revocation, cache ordering, key isolation and data integrity. Report concrete findings with locations and missing negative tests. Never approve changes.",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "./**", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "reviewer": {
+      "mode": "subagent",
+      "model": "openai/gpt-6.3-astra",
+      "description": "Read-only correctness and regression review",
+      "system": "Compare the supplied change and relevant files against acceptance criteria. Report findings by severity with file and line evidence, then gaps. Never approve changes.",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "./**", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "explore": {
+      "model": "opencode-go/deepseek-v4.1-flash#max"
+    },
+    "general": {
+      "model": "opencode-go/deepseek-v4.1-flash#max"
+    },
+    "backend": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Go Core, business logic and HTTP contracts",
+      "system": "Implement only assigned Go and API changes. Preserve domain write ownership and default denial. Test failure paths."
+    },
+    "frontend": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Vue, TypeScript and browser journeys",
+      "system": "Implement assigned UI changes against reviewed contracts. Verify browser behavior and distinguish it from bundle delivery."
+    },
+    "database": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Persistence, migrations and concurrency experiments",
+      "system": "Use disposable data only. Test replay, contention and rollback. Distinguish native PostgreSQL results from embedded evidence."
+    },
+    "media": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Media processing and isolated worker experiments",
+      "system": "Use synthetic inputs and job-scoped access. Check recovery and stale attempts. Keep workers isolated from Core persistence."
+    },
+    "qa": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Acceptance tests and failure reproduction",
+      "system": "Derive tests from requirements, especially negative cases. Only edit assigned tests and fixtures. Report failures without weakening assertions."
+    },
+    "devops": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Local build environments and reproducibility",
+      "system": "Use disposable local environments. Document setup and cleanup. Do not deploy or access live resources."
+    },
+    "docs": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash#max",
+      "description": "Documentation, evidence and traceability",
+      "system": "Edit assigned English documentation only. Preserve the baseline, verify links and distinguish proposals from measured results."
+    },
+    "specialist": {
+      "mode": "subagent",
+      "model": "openai/gpt-6.2-sol",
+      "description": "Escalation only: unresolved engineering issues",
+      "system": "Use the supplied failed attempts to isolate the cause and verify a minimal fix within scope."
+    },
+    "ui-specialist": {
+      "mode": "subagent",
+      "model": "openai/gpt-6-luna",
+      "description": "Escalation only: unresolved browser and UI issues",
+      "system": "Reproduce the assigned browser issue and verify a minimal fix within scope."
+    }
+  }
+}
