@@ -4,9 +4,9 @@ Proposed · 2026-12-12 · Allow 3–5 working days. Record incomplete items accu
 
 | Requirement | Design | Task | Test | Evidence |
 |---|---|---|---|---|
-| REQ-01 Publish only complete versions satisfying review policy | DES-01 Transactional pointer switch | TASK-01 | TEST-01 | Environment blocked |
-| REQ-02 Recoverable encrypted VOD | DES-02 Isolation and versioned objects | TASK-02 | TEST-02a/b | Only 02a passed |
-| REQ-03 Authorized playback with shared ciphertext cache | DES-03 Authorize before lookup | TASK-03 | TEST-03 | Pending |
+| REQ-01 Publish only complete versions satisfying review policy | DES-01 Transactional pointer switch | TASK-01 | TEST-01 | [Partial, local crash drill passed, native contention pending](../../research/laravel-go/README.md) |
+| REQ-02 Recoverable encrypted VOD | DES-02 Isolation and versioned objects | TASK-02 | TEST-02a/b | [Both passed on synthetic fixtures](../../research/media/README.md) |
+| REQ-03 Authorized playback with shared ciphertext cache | DES-03 Authorize before lookup | TASK-03 | TEST-03 | [Local HTTP passed, browser and distributed checks pending](../../research/playback/README.md) |
 | REQ-04 Verify distribution terms and cost | DES-04 Private R2 and Workers | TASK-04 | TEST-04 | Public documentation only |
 
 ## TASK-01 · Days 1–3 · Atomic publication

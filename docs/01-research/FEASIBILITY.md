@@ -4,9 +4,11 @@ Draft · 2026-12-12 · Public documentation review and a local experiment. No ac
 
 ## OQ-01 · Laravel Go
 
-The [installation guide](https://laravel.com/go/docs/installation) describes a beta requiring Go ≥1.27. APIs and configuration may change before 1.0. [Workflow documentation](https://laravel.com/go/docs/workflows) covers step retries, suspension, and recovery. Test crashes between external object writes and database commits. Exact framework version, source, and behavior remain unverified.
+The [installation guide](https://laravel.com/go/docs/installation) describes a beta requiring Go ≥1.27. APIs and configuration may change before 1.0. [Workflow documentation](https://laravel.com/go/docs/workflows) covers step retries, suspension, and recovery. Test crashes between external object writes and database commits. The [isolated Go probe](../../research/laravel-go/README.md) built v0.3.0 with Go 1.27.5. Sequential rollback and replay passed on PGlite. Upstream workflow tests and Redis driver tests passed separately.
 
-During inspection, go, psql, and redis-server were absent from PATH. Docker CLI access to the local socket was denied. Run [TASK-01](../specifications/WEEK_01.md) with Go and isolated PostgreSQL and Redis. Do not initialize apps/core at this stage.
+The [pinned starter experiment](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) verified loopback HTTP and a separate Vue manifest build. Browser execution remains pending.
+
+Native PostgreSQL initialization failed at the shared memory allocation step. [TASK-01](../specifications/WEEK_01.md) now covers abrupt worker termination and replacement with local synthetic files. Independent PostgreSQL sessions, migration locking and Workflow recovery still need verification. Keep ADR-001 open.
 
 ## OQ-02 · Cloudflare
 
@@ -32,4 +34,12 @@ Whole-million R2 rounding corrects the linear estimate in baseline §6.2. Assume
 
 ## TEST-02a · Local result
 
-Run `sh research/media/hls-smoke.sh` at the repository root. FFmpeg 9.0.2, libx264, AAC, synthetic 640×360 at 25 fps, temporary random key. Generated three six-second AES-128 HLS segments and decoded 450 frames. Decoding failed after key removal as expected. Exit status 0. The [script](../../research/media/hls-smoke.sh) handles local synthetic content only. Browser support, independent key delivery, NVENC, rendition alignment, and cloud authorization remain untested.
+Run `sh research/media/hls-smoke.sh` at the repository root. FFmpeg 9.0.2, libx264, AAC, synthetic 640×360 at 25 fps, temporary random key. Generated three six-second AES-128 HLS segments and decoded 450 frames. Decoding failed after key removal as expected. Exit status 0. The [script](../../research/media/hls-smoke.sh) handles local synthetic content only. Browser support, independent key delivery, NVENC and cloud authorization remain untested.
+
+## TEST-02b · Four encrypted renditions
+
+The [local experiment](../../research/media/README.md) passed all 16 synthetic outputs and 192 segment checks. Removing one segment per output triggered 16 rejections. Explicit per-segment IV checks now cover both media tests. Across four renditions, high-motion output used 47.70–49.71 MB per minute and nearly static output used 6.65–7.26 MB per minute. At 10,000 ten-minute titles the high-motion scenarios use 4.77–4.97 decimal TB for a single published version. Keep OQ-05 and OQ-06 open pending representative duration, motion and hardware measurements.
+
+## TEST-03 · Local HTTP authorization
+
+[Five local runs](../../research/playback/README.md) confirmed three cold misses for viewer A and three warm hits for viewer B with independent key requests. Renewed access survived the simulated expiry boundary. Removing rights or withdrawing the title prevented further access without clearing the segment cache. This validates a single-node fixture. Keep OQ-07 and OQ-08 open until browser behavior and distributed timing are measured.

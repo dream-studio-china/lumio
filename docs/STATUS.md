@@ -2,19 +2,54 @@
 
 **Draft. Isolated experiments can proceed. Production development has not started.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
 
+## Preparation closeout
+
+**Planning baseline ready for review. TASK-28 has not started.** On 2026-12-12 the [pinned starter and Vue delivery probe](../research/laravel-go/README.md#test-55--starter-and-vue-delivery) passed. Use Vue 3 for the proposed client. The pinned starter ships React, so preserve the Go layout and explicitly adapt the asset entry and template. Verify browser mounting and navigation before adopting the integration.
+
+| Boundary | Closing evidence | Remaining decision or test |
+|---|---|---|
+| Foundation | Clean Go build, invalid key rejection, loopback HTTP, Inertia version handling and Vue bundle delivery | A native PostgreSQL 18.7 retry failed at initdb with shared memory permission denied. Run [native.sh](../research/laravel-go/native.sh) on a compatible disposable host. Verify migration replay, contention, rollback and a scoped test handler. |
+| Contracts and data | Planning, authorization, schema, event replay, database integrity and embedded publication checks passed again | Verify real handlers and adapters. Review the [open inventory](04-design/API_DESIGN.md#open-contract-inventory) and the physical design for the selected scope. |
+| Media and playback | Encrypted ladder, missing-key and local HTTP playback tests passed again | Browser playback, real storage, isolated workers, distributed enforcement and operational readiness require separate evidence. |
+| Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Obtain independent architecture and security review and record owner approval for the first change. All ten ADRs remain open. |
+
+## Development plan
+
+The [proposed sequence](specifications/IMPLEMENTATION.md) maps the current 28 requirements and 69 declared actions across 13 tasks. The [engineering guide](13-development/ENGINEERING.md) defines module boundaries. The [verification strategy](09-testing/STRATEGY.md) separates local evidence from integration and release checks. The planning check passed, including five negative examples. This records assignment only. No application scaffold or production approval exists.
+
+Keep unresolved entry points disabled. Continue the isolated viewer prototype independently.
+
+## Architecture and security review
+
+[The working review](specifications/ARCHITECTURE_REVIEW.md) proposes dispositions for ten open ADRs. Five offline catalog replay tests passed, including late publication after withdrawal. Client 0.2 adds the first identity, upload and order preparation paths. Physical candidates now cover these paths. Integration and review remain open. Independent review and owner approval remain pending.
+
+## Playback experiment
+
+[TEST-03](../research/playback/README.md) passed local HTTP playback and cache checks in five runs. Authorized viewers reused ciphertext. All 39 denied requests per run avoided cache and source reads. Withdrawal blocked subsequent requests in the single-node model. Browser renewal, multi-node coordination and measured revocation latency remain open.
+
+## Media experiment
+
+[TEST-02a and TEST-02b](../research/media/README.md) passed locally with synthetic inputs. Five TB has little headroom for 10,000 ten-minute titles at the observed high-motion rates. Keep source retention and backups separate.
+
+## Publication experiment
+
+[The Laravel Go probe](../research/laravel-go/README.md) passed sequential lease fencing, rollback and replay on PGlite. Framework Redis driver and workflow tests passed independently. A replacement process published intact outputs and rejected missing or altered files in nine PGlite trials. Native PostgreSQL contention and a matching Laravel Workflow recovery drill remain open for ADR-001. TEST-01 remains partial.
+
 ## API contract checkpoint
 
-[DES-24 and DES-25](04-design/API_DESIGN.md) define three draft HTTP surfaces and five event types. [TASK-24](specifications/API_REVIEW.md) records offline contract validation. The 55 actions cover the current authorization matrix only. Native client, provider, and runtime behavior remain unverified.
+[DES-24 and DES-25](04-design/API_DESIGN.md) define three draft HTTP surfaces and five event types. [TASK-24](specifications/API_REVIEW.md) records offline contract validation. The 69 actions cover the current authorization matrix only. Native client, provider, and runtime behavior remain unverified.
 
-Next, close the [entry point gaps](04-design/API_DESIGN.md#open-contract-inventory) for identity, order preparation, and upload completion. Then review the end-to-end contracts before implementation.
+Review the [new handoffs](04-design/API_DESIGN.md#cross-boundary-flows) and physical bindings for challenges, drafts and quotes. Keep [remaining entry points](04-design/API_DESIGN.md#open-contract-inventory) disabled until reviewed.
 
 ## Authorization checkpoint
 
-[DES-20 through DES-23](06-security/AUTHORIZATION.md) define proposed action, resource, and scope checks for five authority realms. [TASK-23](specifications/AUTHORIZATION_REVIEW.md) records a passing offline fixture for the 55-action matrix. Integration, revocation timing, and independent review remain pending. No production controls have been installed.
+[DES-20 through DES-23](06-security/AUTHORIZATION.md) define proposed action, resource, and scope checks for six authority realms. [TASK-23](specifications/AUTHORIZATION_REVIEW.md) records a passing offline fixture for the 69-action matrix. Integration, revocation timing, and independent review remain pending. No production controls have been installed.
 
 Track unmodeled actions explicitly. Keep ADR-009 and ADR-010 open until reviewed.
 
 ## Database design checkpoint
+
+[DES-26](04-design/PHYSICAL_HANDOFFS.md) proposes physical bindings for account challenges, sessions, submission drafts and quotes. [TASK-27](specifications/DATABASE_REVIEW.md#client-02-handoff-experiments) passed reduced integrity and plan checks twice. Native races and representative plans remain unverified.
 
 [DES-18 and DES-19](04-design/DATABASE_DESIGN.md) propose PostgreSQL relationships, constraints, concurrency rules, and access paths. The [dictionary](04-design/DATA_DICTIONARY.md) covers candidate logical relations. [TASK-22](specifications/DATABASE_REVIEW.md) records the passing embedded integrity subset and pending native concurrency and plan tests. No application migration was applied.
 
