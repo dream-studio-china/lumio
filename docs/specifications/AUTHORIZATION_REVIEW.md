@@ -4,7 +4,7 @@ Draft · TASK-23 · 2026-12-12 · Review the [authorization model](../06-securit
 
 ## Evidence
 
-TEST-38 passed on Python 3.14.6 using the [offline fixture](../../research/authorization/check.py). Run from the repository root with `python3 research/authorization/check.py`. The standard library runner reads the proposed matrix and uses synthetic values. Six test methods exercised 55 distinct actions in five realms. The number of actions does not measure production coverage.
+TEST-38 passed on Python 3.14.6 using the [offline fixture](../../research/authorization/check.py). Run from the repository root with `python3 research/authorization/check.py`. The standard library runner reads the proposed matrix and uses synthetic values. Seven test methods exercised 69 distinct actions in six realms. The number of actions does not measure production coverage.
 
 - Matrix-derived assertions check unique action names, known roles and predicates, target kinds, per-role outcomes, and denial or retry for false or missing predicates.
 - Independently specified examples assert selected role boundaries, missing MFA, stale membership, financial separation, job binding, and revocation. Visibility and grant examples use synthetic times and pre-expanded sets of covered video IDs.
@@ -21,6 +21,9 @@ All rows below are pending. Use isolated identities and record policy version, a
 | TEST-41 Audience and playback | DES-22, REQ-03, REQ-07, REQ-08, REQ-16, REQ-17, REQ-19, REQ-20, REQ-23, REQ-24, REQ-25 | Test public, private, and unlisted variants with and without grants. Revoke one overlapping source, then withdraw the work. Validate guest previews, caption boundaries, concurrent starts, renewal, key decisions, and warm-cache behavior. Record last successful delivery separately from buffered playback. |
 | TEST-42 Financial authority | DES-20 through DES-22, REQ-12, REQ-13, REQ-14, REQ-26 | Change price after confirmation, make a title free during checkout, replay an existing debit, and provide incomplete eligibility data. Reject unauthorized spending. Verify that the assessor cannot settle their own batch even with a second role. |
 | TEST-43 Workload isolation | DES-23, REQ-02, REQ-04, REQ-18, REQ-27 | Reassign a media job and reject old credentials. Verify object and key scope, restricted origin access, equivalent fallback behavior, and hold-aware archive expiry. A payment notification cannot directly grant access. |
+| TEST-50 Identity entry | REQ-05, REQ-25 | Reject swapped, expired and reused challenges. Compare recovery responses for unknown and known emails. Revoke all sessions on successful recovery. A guest cannot enter studio or checkout. |
+| TEST-51 Upload provenance | REQ-01, REQ-05 | Verify object version, size and digest. Reject cross-submission sources, expired reservations and role changes. Retry completion without consuming quota twice. |
+| TEST-52 Quote binding | REQ-12, REQ-13 | Reject mismatched buyer, expired terms, changed currency, price or tender. Recheck coverage and serialize duplicate confirmations. No payment on order preparation. |
 
 ## API design checklist
 

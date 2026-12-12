@@ -14,7 +14,9 @@ Draft · DES-18 · 2026-12-12. Use with the [relational design](DATABASE_DESIGN.
 
 | Relation | Business fields | Integrity and purpose |
 |---|---|---|
-| accounts | status, locale?, suspended_at:ts? | Stable person identifier across sign-in methods |
+| accounts | status, locale?, suspended_at:ts?, session_generation:n | Stable person identifier across sign-in methods |
+| identity_challenges | context_ref, purpose, method, protected_subject_ref, account_id?, observed_generation:n?, expires_at:ts, consumed_at:ts?, attempts:i | Bind purpose and context. Require generation for existing account challenges. Single consumption before expiry. Never store raw proof. |
+| account_sessions | account_id, generation:n, protected_session_ref, authenticated_at:ts, expires_at:ts, revoked_at:ts? | U(protected_session_ref). Require current generation and valid lifetime. |
 | login_identities | account_id, provider, subject, verified_at:ts?, credential_ref? | U(provider, subject). Normalize verified email subjects. Store only protected credential references. |
 | staff_roles | account_id, role, granted_at:ts, revoked_at:ts? | One active assignment per account and role. Administrator operations require verified MFA. |
 | channels | handle, name, biography?, state, current_page_id? | U(normalized handle). Page must belong to this channel. |
@@ -29,10 +31,11 @@ Draft · DES-18 · 2026-12-12. Use with the [relational design](DATABASE_DESIGN.
 |---|---|---|
 | videos | channel_id, visibility, publication_state, current_release_id?, generation:n, access_mode, withdrawn_at:ts? | FK(id, current_release_id) to releases(video_id, id). Live requires a pointer. Withdrawal increments generation. |
 | submissions | video_id, actor_id, state, current_revision_id? | The current revision belongs to this submission and video. Distinct from the live release. |
+| submission_drafts | submission_id, title, description?, language?, rights_snapshot:j | PK(submission_id). Version independent of the upload reservation. Validate complete metadata on submit. |
 | upload_quotas | account_id, period_start:ts, period_end:ts, limit_bytes:n, reserved_bytes:n, used_bytes:n, tier_id? | U(account_id, period_start). Nonnegative counters, no overlapping periods per account. |
-| upload_reservations | submission_id, quota_id, object_ref, expected_bytes:n, state, expires_at:ts | U(object_ref). Positive reservation, consumed or returned once. |
-| sources | reservation_id, object_version, digest, size_bytes:n, verified_at:ts | U(reservation_id). Keep the record after bytes expire. |
-| revisions | video_id, submission_id, revision_no:i, source_id, title, description, language, rights_snapshot:j, state | U(video_id, revision_no), U(video_id, id), U(submission_id, id). Composite link to submissions(video_id, id). |
+| upload_reservations | submission_id, quota_id, object_ref, expected_bytes:n, expected_digest, state, expires_at:ts | U(object_ref), U(submission_id, id). Positive reservation, consumed or returned once. |
+| sources | submission_id, reservation_id, object_version, digest, size_bytes:n, verified_at:ts | U(reservation_id), U(submission_id, id). FK(submission_id, reservation_id) to upload_reservations. Keep the record after bytes expire. |
+| revisions | video_id, submission_id, revision_no:i, draft_version:n, source_id, title, description, language, rights_snapshot:j, state | U(video_id, revision_no), U(video_id, id), U(submission_id, id). U(submission_id, draft_version). Composite links to submissions(video_id, id) and sources(submission_id, id). |
 | trust_decisions | channel_id, actor_id, decision, effective_at:ts, reason | Append-only. Recheck the latest effective decision at publish time. |
 | rating_decisions | revision_id, scheme, rating, policy_version:n, decided_at:ts, actor_id | Version classification decisions. Missing required classification blocks publication. |
 | review_decisions | revision_id, decision, reviewer_id?, trust_decision_id?, reason, decided_at:ts | Exemptions require matching active trust. Manual decisions require an authorized reviewer. |
@@ -73,7 +76,8 @@ Draft · DES-18 · 2026-12-12. Use with the [relational design](DATABASE_DESIGN.
 | offer_versions | offer_key, revision_no:i, kind, video_id?, edition_id?, plan_id?, tier_id?, pack_points:n?, price_minor:n?, currency?, price_points:n?, terms:j | U(offer_key, revision_no). Exactly one target. Exactly one price unit. Terms include collection inclusion and watch duration. |
 | promotions | code, rules_version:n, starts_at:ts, ends_at:ts?, conditions:j, max_uses:n? | U(code, rules_version). Serialize limited redemptions. |
 | subscriptions | account_id, offer_version_id, provider_ref?, auto_renew:b, state, next_due_at:ts? | Paid periods survive cancellation of renewal. One billing obligation per period. |
-| orders | account_id, operation_key, currency, total_minor:n, state, subscription_id?, period_start:ts? | U(account_id, operation_key). U(subscription_id, period_start) for renewals. One currency per order. |
+| quotes | account_id, offer_version_id, confirmation_id, tender, units:n, currency?, promotion_id?, terms:j, expires_at:ts | U(confirmation_id), U(account_id, id, tender). Immutable quote. Currency required only for cash. Positive units for points. |
+| orders | account_id, quote_id?, tender?, operation_key, currency, total_minor:n, state, subscription_id?, period_start:ts? | U(account_id, operation_key). U(subscription_id, period_start) for renewals. One currency per order. Unique quote for interactive orders. See [purchase binding](PHYSICAL_HANDOFFS.md#purchase-and-replay). |
 | order_lines | order_id, line_no:i, offer_version_id, list_minor:n, discount_minor:n, final_minor:n, terms:j | U(order_id, line_no), U(order_id, id). Validate totals and snapshot conversion, price, and scope. |
 | line_channels | line_id, channel_id | PK(line_id, channel_id). Attribution only. Do not sum receipts through this join. |
 | redemptions | promotion_id, order_id, discount_minor:n, state | U(promotion_id, order_id). Record consumed or released reservations. |
@@ -89,7 +93,7 @@ Draft · DES-18 · 2026-12-12. Use with the [relational design](DATABASE_DESIGN.
 | Relation | Business fields | Integrity and purpose |
 |---|---|---|
 | points_accounts | account_id, balance:n | PK(account_id). Nonnegative, reconciled against signed postings. |
-| ledger_entries | account_id, operation_key, kind, delta:n, fulfillment_id?, original_entry_id?, offer_version_id?, terms:j | U(account_id, operation_key), U(account_id, id), U(fulfillment_id). Nonzero signed units. Append compensating entries. |
+| ledger_entries | account_id, quote_id?, tender?, operation_key, kind, delta:n, fulfillment_id?, original_entry_id?, offer_version_id?, terms:j | U(account_id, operation_key), U(account_id, id), U(fulfillment_id). Unique quote for interactive points purchases. Nonzero signed units. Append compensating entries. |
 | credit_lots | account_id, credit_entry_id, remaining:n, expires_at:ts?, expiry_entry_id? | U(credit_entry_id), U(account_id, id). FK(account_id, credit_entry_id) to ledger_entries. Nonnegative remaining units. Expiration consumes a lot once. |
 | lot_allocations | account_id, debit_id, lot_id, units:n | PK(debit_id, lot_id). Positive units. Composite FKs to ledger_entries(account_id, id) and credit_lots(account_id, id). |
 | tips | debit_id, channel_id | U(debit_id). A tip cannot fund playback. |

@@ -102,6 +102,8 @@ When multiple locks are needed, use this order: command identity, affected accou
 
 Never hold a database transaction across an object operation, external payment, or GPU job. Deduplicate local retries by actor, operation, and key with the request digest. A conflicting payload under a reused key is an error. A lost response can be recovered from the recorded outcome. Use durable events and consumer-specific inbox deduplication. No claim of distributed exactly-once delivery.
 
+See [DES-26](PHYSICAL_HANDOFFS.md) for client 0.2 lock ordering, provenance and replay rules.
+
 ## Candidate access paths
 
 Use B-tree indexes unless indicated. Parent primary and unique keys already supply indexes. Verify child-side joins, actual selectivity, and write cost before adding more. Partial predicates use stored state, with current time supplied at query execution.
@@ -127,6 +129,9 @@ Use B-tree indexes unless indicated. Parent primary and unique keys already supp
 | IX17 | reports(status, created_at, id) | Oldest open report first |
 | IX18 | ledger_entries(account_id, created_at DESC, id DESC) | Reconcile account history and find account-specific credits |
 | IX19 | receipts(order_id, received_at, id) | Detect surplus receipts and trace funding |
+| IX20 | identity_challenges(expires_at, id) | consumed_at IS NULL, bounded expiry sweep |
+| IX21 | account_sessions(account_id, generation, id) | revoked_at IS NULL, enumerate a generation for revocation work |
+| IX22 | upload_reservations(expires_at, id) | state = 'verifying', reconcile stalled verification separately from IX07 |
 
 For initial search, benchmark a derived catalog document per video and locale with a GIN text index against category and tag filters. Recheck visibility at read time. No initial time partitioning commitment. At 1,000 average active streams, a 30-second heartbeat implies 86.4 million heartbeats per 30 days. Coalesce progress and lease updates. Keep raw segment requests away from OLTP. Evaluate event retention and partitioning against actual ingest, vacuum, and recovery measurements.
 

@@ -9,8 +9,8 @@ library.read,personal,account,library,self
 library.write,personal,account,library,self
 order.read,personal,account,order,self
 wallet.read,personal,account,wallet,self
-checkout.confirm,personal,account,order,self eligible_offer confirmed
-points.spend,personal,account,wallet,self eligible_offer confirmed uncovered
+checkout.confirm,personal,account,order,self eligible_offer confirmed uncovered quote_current cash_only
+points.spend,personal,account,wallet,self eligible_offer confirmed uncovered quote_current points_only
 points.tip,personal,account,wallet,self recipient confirmed
 subscription.cancel,personal,account,subscription,self confirmed
 channel.follow,personal,account,channel,accessible
@@ -19,7 +19,7 @@ comment.create,personal,account,video,visible
 comment.remove_own,personal,account,comment,self
 report.create,personal,account,resource,reportable
 submission.create,channel,owner|editor,channel,quota
-submission.edit,channel,owner|editor,submission,editable
+submission.edit,channel,owner|editor,submission,author editable
 submission.preview,channel,owner|editor,revision,draft_scope
 publication.schedule,channel,owner|publisher,revision,revision_current
 publication.withdraw,channel,owner|publisher,video,reason
@@ -54,3 +54,17 @@ key.issue,service,key_service,key,session current_scope key_scope visible
 payment.ingest,service,payment_adapter,event,verified_event
 grant.fulfill,service,fulfillment,line,funded matching_effect
 archive.expire,service,archiver,archive,due no_hold version_match
+guest.start,entry,visitor,guest,guest_policy
+registration.start,entry,visitor,challenge,method_allowed
+signin.start,entry,visitor,challenge,method_allowed
+identity.exchange,entry,visitor,challenge,challenge_bound login_proof account_allowed
+recovery.start,entry,visitor,challenge,method_allowed
+recovery.finish,entry,visitor,challenge,challenge_bound recovery_proof
+session.end,personal,account,account_session,self
+session.revoke_all,personal,account,account_session,self recent_auth
+upload.complete,channel,owner|editor,reservation,author reservation_bound reservation_open
+upload.status,channel,owner|editor,reservation,author reservation_bound
+revision.submit,channel,owner|editor,submission,author editable verified_source declarations
+processing.status,channel,owner|editor,revision,author revision_bound
+quote.create,personal,account,offer,eligible_offer uncovered
+order.create,personal,account,quote,self eligible_offer uncovered quote_current cash_only

@@ -31,6 +31,7 @@ Each row requires the exact action, realm, and target kind, one listed role, eve
 
 | Realm | Mandatory guards | Role source |
 |---|---|---|
+| entry | Request bound to a server-recognized initiation context and within abuse limits | Visitor without account authority |
 | audience | Active account or valid scoped guest context | Authenticated session type |
 | personal | Active account and server-resolved target | Account identity |
 | channel | Active account with a current membership on the canonical channel | One active channel role per account and channel |
@@ -38,6 +39,12 @@ Each row requires the exact action, realm, and target kind, one listed role, eve
 | service | Authenticated workload with current audience, purpose, and credential scope | Service identity, never a user role |
 
 Only the signed-in owner of a private resource passes `self`. For an order this means its buyer, not the seller. Resolve membership for each target including bulk operations. Apply row scope before pagination and totals. Use explicit field selections when serializing. Reject a mixed-authority bulk mutation atomically unless the endpoint explicitly defines independent commands. UI visibility never replaces the server check.
+
+### Entry, intake and purchase guards
+
+- Entry requires request_bound and abuse_limits before any action. guest_policy limits anonymous sessions. method_allowed restricts initiation methods. challenge_bound checks expiry, purpose, one-time use and the initiating context. login_proof and recovery_proof are distinct server decisions. account_allowed rejects suspended or otherwise ineligible accounts. recent_auth requires fresh verification for mass revocation.
+- author requires the recorded submitting account even for a channel owner. reservation_bound and revision_bound check the entire stored parent chain. reservation_open also checks expiry and version. verified_source requires completed verification for this submission and immutable object version. declarations requires complete metadata and the appropriate rights snapshot.
+- quote_current binds buyer, target, terms, expiry, promotion, amount and confirmation context to trusted records. cash_only and points_only enforce mutually exclusive tender paths. Recheck uncovered before a new effect. A legitimate retry resolves the original effect after authorization and never incurs a second charge.
 
 ## DES-21 Channel and staff authority
 

@@ -1,11 +1,754 @@
 openapi: 3.1.1
 info:
   title: Lumio client API
-  version: 0.1.0-draft
+  version: 0.2.0-draft
   description: Design only. No live host. Apply the action matrix and API design rules.
 servers:
 - url: /api/v1
 paths:
+  /identity/guests:
+    post:
+      operationId: guest_start
+      summary: Start a scoped guest session
+      tags:
+      - entry
+      security: []
+      x-action: guest.start
+      x-resource: guest
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: playback_principals
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyCommand'
+      responses:
+        '201':
+          description: Start a scoped guest session
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              required: true
+              description: Issue a host-only lumio_guest cookie with Secure, HttpOnly, SameSite=Lax and bounded
+                lifetime.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 4096
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestStarted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /identity/registrations:
+    post:
+      operationId: registration_start
+      summary: Start a registration challenge
+      tags:
+      - entry
+      security: []
+      x-action: registration.start
+      x-resource: challenge
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: login_identities
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityStart'
+      responses:
+        '202':
+          description: Start a registration challenge
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeStarted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /identity/sign-ins:
+    post:
+      operationId: signin_start
+      summary: Start a signin challenge
+      tags:
+      - entry
+      security: []
+      x-action: signin.start
+      x-resource: challenge
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: login_identities
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityStart'
+      responses:
+        '202':
+          description: Start a signin challenge
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeStarted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /identity/exchanges:
+    post:
+      operationId: identity_exchange
+      summary: Consume a verified registration or sign-in proof
+      tags:
+      - entry
+      security: []
+      x-action: identity.exchange
+      x-resource: challenge
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: login_identities
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityProof'
+      responses:
+        '201':
+          description: Consume a verified registration or sign-in proof
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountStarted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /identity/recoveries:
+    post:
+      operationId: recovery_start
+      summary: Accept a recovery request without disclosing membership
+      tags:
+      - entry
+      security: []
+      x-action: recovery.start
+      x-resource: challenge
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: login_identities
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryStart'
+      responses:
+        '202':
+          description: Accept a recovery request without disclosing membership
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeStarted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /identity/recovery-confirmations:
+    post:
+      operationId: recovery_finish
+      summary: Consume recovery evidence and revoke sessions
+      tags:
+      - entry
+      security: []
+      x-action: recovery.finish
+      x-resource: challenge
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: login_identities
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityProof'
+      responses:
+        '200':
+          description: Consume recovery evidence and revoke sessions
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/sign-out:
+    post:
+      operationId: session_end
+      summary: Close the current account session
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: session.end
+      x-resource: account_session
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: accounts
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyCommand'
+      responses:
+        '200':
+          description: Close the current account session
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionClosure'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/session-revocations:
+    post:
+      operationId: session_revoke_all
+      summary: Revoke all sessions of the current account
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: session.revoke_all
+      x-resource: account_session
+      x-test: TEST-50
+      x-domain: Identity
+      x-relation: accounts
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyCommand'
+      responses:
+        '200':
+          description: Revoke all sessions of the current account
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionClosure'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions/{submission_id}/uploads/{reservation_id}/completions:
+    post:
+      operationId: upload_complete
+      summary: Request verification of a reserved upload
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: upload.complete
+      x-resource: reservation
+      x-test: TEST-51
+      x-domain: Submission
+      x-relation: upload_reservations
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: reservation_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadCheck'
+      responses:
+        '202':
+          description: Request verification of a reserved upload
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationQueued'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions/{submission_id}/uploads/{reservation_id}:
+    get:
+      operationId: upload_status
+      summary: Read upload verification status
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: upload.status
+      x-resource: reservation
+      x-test: TEST-51
+      x-domain: Submission
+      x-relation: upload_reservations
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: reservation_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read upload verification status
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadState'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions/{submission_id}/revisions:
+    post:
+      operationId: revision_submit
+      summary: Submit the current metadata with a verified source
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: revision.submit
+      x-resource: submission
+      x-test: TEST-51
+      x-domain: Submission
+      x-relation: revisions
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionRequest'
+      responses:
+        '201':
+          description: Submit the current metadata with a verified source
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevisionSubmitted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /studio/{channel_id}/submissions/{submission_id}/revisions/{revision_id}/processing:
+    get:
+      operationId: processing_status
+      summary: Read a revision processing summary
+      tags:
+      - channel
+      security:
+      - Account: []
+      x-action: processing.status
+      x-resource: revision
+      x-test: TEST-51
+      x-domain: Media
+      x-relation: processing_jobs
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: revision_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Read a revision processing summary
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingState'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/quotes:
+    post:
+      operationId: quote_create
+      summary: Quote one eligible offer without charging
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: quote.create
+      x-resource: offer
+      x-test: TEST-52
+      x-domain: Commerce
+      x-relation: offer_versions
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '201':
+          description: Quote one eligible offer without charging
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotedOffer'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /me/orders:
+    post:
+      operationId: order_create
+      summary: Prepare one cash order without starting payment
+      tags:
+      - personal
+      security:
+      - Account: []
+      x-action: order.create
+      x-resource: quote
+      x-test: TEST-52
+      x-domain: Commerce
+      x-relation: orders
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareOrder'
+      responses:
+        '201':
+          description: Prepare one cash order without starting payment
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreparedOrder'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
   /videos:
     get:
       operationId: catalog_list
@@ -1986,6 +2729,271 @@ components:
             type: integer
             minimum: 1
   schemas:
+    EmptyCommand:
+      type: object
+      additionalProperties: false
+      properties: {}
+    GuestStarted:
+      type: object
+      additionalProperties: false
+      required:
+      - expires_at
+      properties:
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    IdentityStart:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - method
+        - email
+        properties:
+          method:
+            type: string
+            const: email
+          email:
+            type: string
+            minLength: 3
+            maxLength: 254
+            format: email
+      - type: object
+        additionalProperties: false
+        required:
+        - method
+        properties:
+          method:
+            type: string
+            enum:
+            - google
+            - apple
+    ChallengeStarted:
+      type: object
+      additionalProperties: false
+      required:
+      - challenge_id
+      - expires_at
+      properties:
+        challenge_id:
+          $ref: '#/components/schemas/Id'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    IdentityProof:
+      type: object
+      additionalProperties: false
+      required:
+      - challenge_id
+      - proof
+      properties:
+        challenge_id:
+          $ref: '#/components/schemas/Id'
+        proof:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          writeOnly: true
+    AccountStarted:
+      type: object
+      additionalProperties: false
+      required:
+      - account_id
+      - session_id
+      - access_token
+      - expires_at
+      properties:
+        account_id:
+          $ref: '#/components/schemas/Id'
+        session_id:
+          $ref: '#/components/schemas/Id'
+        access_token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          readOnly: true
+        expires_at:
+          $ref: '#/components/schemas/Time'
+    RecoveryStart:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          format: email
+    SessionClosure:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      properties:
+        state:
+          type: string
+          const: closed
+    RecoveryResult:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      properties:
+        state:
+          type: string
+          const: reauthenticate
+    UploadCheck:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+    UploadState:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - reservation_id
+        - version
+        - state
+        properties:
+          reservation_id:
+            $ref: '#/components/schemas/Id'
+          version:
+            $ref: '#/components/schemas/Positive'
+          state:
+            type: string
+            enum:
+            - verifying
+            - rejected
+            - expired
+      - type: object
+        additionalProperties: false
+        required:
+        - reservation_id
+        - version
+        - state
+        - source_id
+        properties:
+          reservation_id:
+            $ref: '#/components/schemas/Id'
+          version:
+            $ref: '#/components/schemas/Positive'
+          state:
+            type: string
+            const: verified
+          source_id:
+            $ref: '#/components/schemas/Id'
+    RevisionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - source_id
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/Positive'
+        source_id:
+          $ref: '#/components/schemas/Id'
+    RevisionSubmitted:
+      type: object
+      additionalProperties: false
+      required:
+      - revision_id
+      - version
+      - state
+      properties:
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        version:
+          $ref: '#/components/schemas/Positive'
+        state:
+          type: string
+          const: submitted
+    ProcessingState:
+      type: object
+      additionalProperties: false
+      required:
+      - revision_id
+      - state
+      - version
+      properties:
+        revision_id:
+          $ref: '#/components/schemas/Id'
+        state:
+          type: string
+          enum:
+          - queued
+          - processing
+          - ready
+          - failed
+        version:
+          $ref: '#/components/schemas/Positive'
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - offer_version_id
+      properties:
+        offer_version_id:
+          $ref: '#/components/schemas/Id'
+        promotion_code:
+          type: string
+          minLength: 1
+          maxLength: 64
+    QuotedOffer:
+      type: object
+      additionalProperties: false
+      required:
+      - quote_id
+      - confirmation_id
+      - expires_at
+      - offer
+      properties:
+        quote_id:
+          $ref: '#/components/schemas/Id'
+        confirmation_id:
+          $ref: '#/components/schemas/Id'
+        expires_at:
+          $ref: '#/components/schemas/Time'
+        offer:
+          $ref: '#/components/schemas/Offer'
+    PreparedOrder:
+      allOf:
+      - $ref: '#/components/schemas/Order'
+      - type: object
+        properties:
+          payment:
+            const: pending
+          fulfillment:
+            const: pending
+    PrepareOrder:
+      type: object
+      additionalProperties: false
+      required:
+      - quote_id
+      - expected_total
+      properties:
+        quote_id:
+          $ref: '#/components/schemas/Id'
+        expected_total:
+          $ref: '#/components/schemas/Cash'
+    VerificationQueued:
+      type: object
+      additionalProperties: false
+      required:
+      - reservation_id
+      - version
+      - state
+      properties:
+        reservation_id:
+          $ref: '#/components/schemas/Id'
+        version:
+          $ref: '#/components/schemas/Positive'
+        state:
+          type: string
+          const: verifying
     Analytics:
       type: object
       additionalProperties: false
@@ -2366,18 +3374,18 @@ components:
       additionalProperties: false
       required:
       - submission_id
-      - revision_id
       - reservation_id
+      - reservation_version
       - upload_url
       - expires_at
       - version
       properties:
         submission_id:
           $ref: '#/components/schemas/Id'
-        revision_id:
-          $ref: '#/components/schemas/Id'
         reservation_id:
           $ref: '#/components/schemas/Id'
+        reservation_version:
+          $ref: '#/components/schemas/Positive'
         upload_url:
           $ref: '#/components/schemas/Link'
         expires_at:
