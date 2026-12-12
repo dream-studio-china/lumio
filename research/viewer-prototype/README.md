@@ -8,12 +8,17 @@ Two visual directions share one component tree and identical synthetic content. 
 
 ```sh
 cd research/viewer-prototype
-npm ci            # local lockfile, no global packages
-npm run media     # once: renders synthetic clips into public/media (about 4 min, 200 MB, gitignored)
-npm run dev       # http://localhost:5180/
+npm ci                       # local lockfile, no global packages
+npm run media                # optional: full-length clips (about 4 min, 200 MB, replaces the committed clips)
+npm run media -- --short     # optional: page-demo clips, 18 s each at 480×270 (committed, 3.3 MB)
+npm run dev                  # http://localhost:5180/
 ```
 
+The 47 page-demo clips are committed under `public/media`, so a fresh clone plays without running ffmpeg.
+
 `npm run media` needs `ffmpeg` with libx264 on PATH and a local Google Chrome. Without the clips the player falls back to a labeled simulated timeline (see [Limitations](#known-limitations)).
+
+The page-demo profile caps every clip at 18 seconds and renders it at 480×270 (270×480 portrait). The player maps clip time onto the title timeline, so episode durations, saved positions, the 45-second preview boundary and the browser checks keep their documented values; the picture simply advances faster. `public/media/.profile` records the current profile, and switching profiles rebuilds the clips.
 
 | Preview | URL |
 |---|---|
@@ -95,7 +100,7 @@ Both directions keep the immersive player dark with the full frame visible over 
 | Timed preview, locked without preview, covered subscription, eligibility failure with Retry | `PlayerGate`, `EndCard` | See the scenario links above. |
 | Clear price, duration and explicit confirmation for points | `AccessSheet` review step | The review step shows what the viewer gets, access duration and end time, scope, price, and balance before and after. Points move only when "Spend N points" is pressed. |
 | Following or saving confers no access | `decideAccess` takes neither as input | Unit and browser checks. The unlock sheet says so when the viewer follows or has saved the title. |
-| Local synthetic clip with play, pause and seek | `PlayerSurface`, `scripts/generate-media.ts` | Real H.264 clips at each title's real duration. |
+| Local synthetic clip with play, pause and seek | `PlayerSurface`, `scripts/generate-media.ts` | Real H.264 clips at each title's real duration, or 18 s page-demo clips mapped onto the same timeline. |
 | Rotation preserves route, video ID, position, viewing ID and remaining preview time | Sessions in `state/player.ts`, cached decisions in `state/access.ts` | Browser checks rotate portrait ↔ landscape on watch and feed routes. |
 | Stop at the preview boundary; never charge on swipe, autoplay, preload, renewal or rotation | `PlayerSurface`, `commerce.ts` | `api.purchase` is called only from the confirm button. |
 | Never fetch protected media | `ViewerAdapter.mediaUrl` returns a URL only for free or covered titles, or the separate preview asset | Browser checks record every `/media/` request. |
@@ -111,6 +116,7 @@ All results below come from runs in this session on macOS with Node 22.23.1, npm
 | Unit tests: access rules, commerce, adapter | `npm test` | 23 of 23 passed |
 | Browser checks, both directions, against the production build | `npm run build && npx vite preview`, then `BASE=http://localhost:4180 npm run e2e` | 60 of 60 passed. Per-check evidence: [handoff/e2e-results.md](handoff/e2e-results.md) |
 | The same browser checks against the dev server | `npm run dev`, then `npm run e2e` | 60 of 60 passed on the final code |
+| Page-demo media profile | `npm run media -- --short`, then `BASE=http://localhost:5180 npm run e2e` | 60 of 60 passed with 18 s mapped clips |
 | Simulated-timeline fallback | Manual script with one clip moved away | Played, skipped +10 s, paused and held; labeled "Simulated timeline" |
 | Visual review | Screenshots inspected after each iteration | Fixed in response: card collisions with the rail at 360 and 390 px and in landscape, a duplicate unlock control, undersized touch targets, a missing serif treatment in B, header and content width mismatch in B, grid column count at 1440 in A, and a missing space in the preview-ended text |
 
@@ -164,7 +170,8 @@ These are my proposals, not owner decisions.
 - Swipe uses native scroll snapping and was verified with a synthesized Chrome touch gesture only.
 - Without `npm run media`, the player falls back to a simulated timeline over the poster. It supports play, pause, seek and preview boundaries but shows a still image.
 - Loading skeletons, empty library pages, sign-in, top-ups, comments, reports and creator posts are not implemented. They are out of scope for Assignment 1 or reserved for Assignment 2. No control in the prototype is dead: unavailable actions are explained in text.
-- Generated clips total about 200 MB in `public/media` and are gitignored. Screenshots total about 14 MB and are not ignored.
+- The committed clips are the page-demo profile: 47 clips, 3.3 MB, largest 192 KB. Running `npm run media` without `--short` replaces them with full-length clips of about 200 MB, which should not be committed; run `npm run media -- --short` to regenerate the page-demo profile. Screenshots total about 14 MB and are not ignored.
+- The page-demo profile is a presentation aid, not playback evidence: one second of clip represents several seconds of title time, so timing measurements taken from it do not describe real delivery.
 - The playback details panel and the `window.__lumio` read-only hook exist for review and testing only.
 
 ## Recommendation

@@ -1,6 +1,6 @@
 # Browser check results
 
-Run: 2026-12-12T02:46:55.702Z · Base: http://localhost:4180 · Google Chrome via playwright-core · 60/60 passed
+Run: 2026-12-12T03:26:13.440Z · Base: http://localhost:5180 · Google Chrome via playwright-core · 60/60 passed
 
 | Dir | Check | Result | Evidence |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Run: 2026-12-12T02:46:55.702Z · Base: http://localhost:4180 · Google Chrome vi
 | A | Feed: swipe changes works and pauses the outgoing item | Pass | touch swipe vid_tide_07 → vid_rooftop; 1 media element; outgoing paused |
 | A | Feed: keyboard and tap alternatives; Next moves through the series | Pass | Next episode → vid_tide_08 in place; ArrowDown → vid_rooftop; Previous work button → back to Episode 8 |
 | A | Episode picker shows watched, current, available, preview and locked | Pass | 20 tiles; picking locked Episode 12 shows the locked gate, no charge |
-| A | Rotation preserves route, video ID, position, viewing ID and preview time | Pass | 2.6 s → 2.6 s, preview left 42.4 → 42.4 s, viewing ID vw_mxjt9k980 kept both ways |
+| A | Rotation preserves route, video ID, position, viewing ID and preview time | Pass | 6.6 s → 6.6 s, preview left 38.4 → 38.4 s, viewing ID vw_mxjupb410 kept both ways |
 | A | Rotation after purchase never charges again | Pass | 48-hour pass for 5 points, three rotations: 1 debit total, same viewing ID |
 | A | Feed rotation keeps the active work | Pass | vid_market stays active through portrait → landscape → portrait |
 | A | Layout narrow 360: no horizontal overflow, no overlay collisions | Pass | gate cards clear of rail, info and top bar; rail, info, seek bar and top bar are disjoint |
@@ -52,7 +52,7 @@ Run: 2026-12-12T02:46:55.702Z · Base: http://localhost:4180 · Google Chrome vi
 | B | Feed: swipe changes works and pauses the outgoing item | Pass | touch swipe vid_tide_07 → vid_rooftop; 1 media element; outgoing paused |
 | B | Feed: keyboard and tap alternatives; Next moves through the series | Pass | Next episode → vid_tide_08 in place; ArrowDown → vid_rooftop; Previous work button → back to Episode 8 |
 | B | Episode picker shows watched, current, available, preview and locked | Pass | 20 tiles; picking locked Episode 12 shows the locked gate, no charge |
-| B | Rotation preserves route, video ID, position, viewing ID and preview time | Pass | 2.7 s → 2.7 s, preview left 42.3 → 42.3 s, viewing ID vw_mxjtbtes0 kept both ways |
+| B | Rotation preserves route, video ID, position, viewing ID and preview time | Pass | 6.6 s → 6.6 s, preview left 38.4 → 38.4 s, viewing ID vw_mxjuqywv0 kept both ways |
 | B | Rotation after purchase never charges again | Pass | 48-hour pass for 5 points, three rotations: 1 debit total, same viewing ID |
 | B | Feed rotation keeps the active work | Pass | vid_market stays active through portrait → landscape → portrait |
 | B | Layout narrow 360: no horizontal overflow, no overlay collisions | Pass | gate cards clear of rail, info and top bar; rail, info, seek bar and top bar are disjoint |

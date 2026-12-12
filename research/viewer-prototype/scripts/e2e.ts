@@ -480,7 +480,8 @@ async function main() {
 
     await check(browser, dir, 'Keyboard: visible focus ring and the player responds to keys', desktop, async ({ page }) => {
       await page.goto(u('watch/vid_ferry?fault=none'))
-      await page.getByTestId('retry').click().catch(() => {})
+      // With faults disabled there is no Retry control; do not wait for a missing locator here.
+      if (await page.getByTestId('retry').isVisible().catch(() => false)) await page.getByTestId('retry').click()
       await waitPlaying(page)
       await page.locator('body').click({ position: { x: 5, y: 880 } })
       await page.keyboard.press('k')

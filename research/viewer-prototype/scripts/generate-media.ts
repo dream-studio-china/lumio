@@ -3,6 +3,7 @@
  *
  *   npm run media            build missing clips
  *   npm run media -- --force rebuild everything
+ *   npm run media -- --short page-demo profile: short clips at reduced size
  *   npm run media -- vid_tide_11 vid_salt   build selected IDs
  *
  * Each clip is a slow pan across several procedurally generated shots of the title's
@@ -10,11 +11,16 @@
  * Titles with a preview also get a separate, shorter preview file, so a locked title's
  * full clip is never needed to show its preview.
  *
+ * The page-demo profile caps every clip at 18 seconds and renders it at 480x270 (or
+ * 270x480 portrait). The player maps clip time to the title timeline, so labels,
+ * resume positions and the preview boundary keep their documented values. Running
+ * without --short rebuilds the full-length clips.
+ *
  * Requires ffmpeg with libx264 on PATH and a local Google Chrome (used through playwright-core).
  */
 import { chromium, type Page } from 'playwright-core'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { renderArt } from '../src/art/generate'
 import { videos } from '../src/data/fixtures'
@@ -27,8 +33,15 @@ for (const d of [join(out, 'full'), join(out, 'preview'), frames]) mkdirSync(d, 
 
 const args = process.argv.slice(2)
 const force = args.includes('--force')
+const short = args.includes('--short')
 const only = args.filter((a) => !a.startsWith('--'))
-const FPS = 12
+const profile = short ? 'short' : 'full'
+const profileFile = join(out, '.profile')
+const previous = existsSync(profileFile) ? readFileSync(profileFile, 'utf8').trim() || 'full' : 'full'
+const reprofile = previous !== profile
+const FPS = short ? 10 : 12
+const CRF = short ? 34 : 30
+const SHORT_SECONDS = 18
 const OVERSCAN = 1.2
 
 function run(cmd: string, argv: string[]): Promise<void> {
@@ -40,7 +53,10 @@ function run(cmd: string, argv: string[]): Promise<void> {
   })
 }
 
-const size = (v: Video) => (v.orientation === 'portrait' ? [540, 960] : [960, 540])
+const size = (v: Video) => {
+  if (short) return v.orientation === 'portrait' ? [270, 480] : [480, 270]
+  return v.orientation === 'portrait' ? [540, 960] : [960, 540]
+}
 
 async function renderPng(page: Page, svg: string, w: number, h: number, path: string, transparent = false) {
   await page.setViewportSize({ width: w, height: h })
@@ -67,18 +83,26 @@ async function main() {
   const selected = videos.filter((v) => !only.length || only.includes(v.id))
   const jobs: Job[] = []
   for (const v of selected) {
-    jobs.push({ video: v, kind: 'full', duration: v.durationSec, target: join(out, 'full', `${v.id}.mp4`) })
-    if (v.previewSec) jobs.push({ video: v, kind: 'preview', duration: v.previewSec, target: join(out, 'preview', `${v.id}.mp4`) })
+    const full = short ? Math.min(v.durationSec, SHORT_SECONDS) : v.durationSec
+    jobs.push({ video: v, kind: 'full', duration: full, target: join(out, 'full', `${v.id}.mp4`) })
+    if (v.previewSec) {
+      const preview = short ? Math.min(v.previewSec, SHORT_SECONDS) : v.previewSec
+      jobs.push({ video: v, kind: 'preview', duration: preview, target: join(out, 'preview', `${v.id}.mp4`) })
+    }
   }
-  const todo = jobs.filter((j) => force || !existsSync(j.target) || statSync(j.target).size === 0)
+  const todo = jobs.filter((j) => force || reprofile || !existsSync(j.target) || statSync(j.target).size === 0)
   if (!todo.length) {
-    console.log('All synthetic clips are present. Use --force to rebuild.')
+    console.log(`All synthetic clips are present (${profile} profile). Use --force to rebuild.`)
     return
   }
+  if (reprofile) console.log(`Media profile changed from ${previous} to ${profile}; rebuilding all selected clips.`)
 
   const browser = await chromium.launch({ channel: 'chrome' })
   const page = await browser.newPage({ deviceScaleFactor: 1 })
-  for (const [w, h] of [[960, 540], [540, 960]]) {
+  const marks: [number, number][] = short
+    ? [[480, 270], [270, 480]]
+    : [[960, 540], [540, 960]]
+  for (const [w, h] of marks) {
     await watermark(page, w, h, 'SYNTHETIC CLIP · LUMIO PROTOTYPE', join(frames, `mark_full_${w}x${h}.png`))
     await watermark(page, w, h, 'PREVIEW · SYNTHETIC CLIP', join(frames, `mark_preview_${w}x${h}.png`))
   }
@@ -127,7 +151,7 @@ async function main() {
       '-t', job.duration.toFixed(2),
       '-r', String(FPS),
       '-an',
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-tune', 'stillimage', '-g', String(FPS * 2),
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(CRF), '-tune', 'stillimage', '-g', String(FPS * 2),
       '-movflags', '+faststart',
       job.target,
     ])
@@ -139,6 +163,9 @@ async function main() {
     for (let job = queue.shift(); job; job = queue.shift()) await encode(job)
   })
   await Promise.all(workers)
+  // A partial run must not claim the profile for clips it did not touch.
+  if (!only.length) writeFileSync(profileFile, `${profile}\n`)
+  console.log(`Profile: ${profile} · ${todo.length} clips encoded`)
 }
 
 main().catch((e) => {

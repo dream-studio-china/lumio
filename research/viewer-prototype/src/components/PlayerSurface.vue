@@ -40,6 +40,26 @@ function startPosition(): number {
   return s.position >= video.value.durationSec - 1 ? 0 : s.position
 }
 
+/**
+ * Page-demo clips are shorter than the title timeline. Keep every label, saved position and
+ * the preview boundary in title seconds and map the clip's own seconds onto that timeline.
+ * Full-length clips yield a scale of 1, so their behavior is unchanged.
+ */
+function timelineSec() {
+  if (!media.value) return video.value.durationSec
+  return media.value.kind === 'preview' ? previewSec.value : video.value.durationSec
+}
+
+function clipScale() {
+  const clip = el.value?.duration
+  const timeline = timelineSec()
+  return clip && Number.isFinite(clip) && clip > 0.5 && timeline > clip ? timeline / clip : 1
+}
+
+function toTimeline(clipTime: number) {
+  return Math.min(clipTime * clipScale(), timelineSec())
+}
+
 function sync() {
   if (!props.active) return
   Object.assign(player, {
@@ -117,7 +137,7 @@ function seek(t: number) {
   const target = Math.max(0, Math.min(max - 0.05, t))
   if (media.value?.kind === 'preview' && local.previewEnded && target < max - 0.5) local.previewEnded = false
   local.ended = false
-  if (!local.simulated && el.value) el.value.currentTime = target
+  if (!local.simulated && el.value) el.value.currentTime = target / clipScale()
   record(target)
 }
 
@@ -125,9 +145,9 @@ const driver = { play, pause: () => pause(true), seek }
 
 function onLoaded() {
   if (!el.value || !media.value) return
-  local.duration = media.value.kind === 'preview' ? previewSec.value : el.value.duration || video.value.durationSec
+  local.duration = timelineSec()
   const start = startPosition()
-  el.value.currentTime = start
+  el.value.currentTime = start / clipScale()
   local.time = start
   local.previewEnded = false
   // A preview that already ran out stays ended after a remount; it never restarts on its own.
@@ -143,7 +163,7 @@ function onLoaded() {
 
 function onPlaying() {
   // A seek right at the preview boundary can queue a late "playing" event; the boundary wins.
-  if (local.previewEnded || (media.value?.kind === 'preview' && (el.value?.currentTime ?? 0) >= previewSec.value - 0.05)) {
+  if (local.previewEnded || (media.value?.kind === 'preview' && toTimeline(el.value?.currentTime ?? 0) >= previewSec.value - 0.05)) {
     el.value?.pause()
     local.playing = false
   } else {
@@ -264,7 +284,7 @@ defineExpose({ local, decision, view })
       preload="auto"
       disablepictureinpicture
       @loadedmetadata="onLoaded"
-      @timeupdate="el && record(el.currentTime)"
+      @timeupdate="el && record(toTimeline(el.currentTime))"
       @playing="onPlaying"
       @pause="(local.playing = false), sync()"
       @waiting="(local.waiting = true), sync()"
