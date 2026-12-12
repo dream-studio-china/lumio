@@ -30,7 +30,7 @@ The direction is chosen by the URL prefix only. The viewer interface has no swit
 
 ### Temporary GitHub Pages preview
 
-A temporary public preview is published at <https://dream-studio-china.github.io/lumio/> from the committed page-demo clips. The workflow (`.github/workflows/pages.yml`) builds this package with the project base path, copies the app shell to `404.html` for scenario deep links, and uploads only `research/viewer-prototype/dist`. It needs no ffmpeg, Chrome or secrets.
+A temporary public preview is published at <https://dream-studio-china.github.io/lumio/> from the committed page-demo clips. The workflow (`.github/workflows/pages.yml`) builds this package with the project base path, copies the app shell to `404.html` for scenario deep links, and uploads only `research/viewer-prototype/dist`. It needs no ffmpeg, Chrome or secrets. Deployment record, checks and limitations: [handoff/pages-preview.md](handoff/pages-preview.md).
 
 To retire it: delete the deployment under repository **Settings → Pages**, then delete `.github/workflows/pages.yml`. Removing the workflow alone leaves the last deployment online. The base-path handling in `vite.config.ts`, `router.ts`, `direction.ts`, `fixtureAdapter.ts` and `PrototypeIndex.vue` is inert at the default `/` base and can stay.
 

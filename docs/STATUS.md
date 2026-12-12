@@ -17,7 +17,7 @@
 
 The [proposed sequence](specifications/IMPLEMENTATION.md) maps the current 28 requirements and 69 declared actions across 13 tasks. The [engineering guide](13-development/ENGINEERING.md) defines module boundaries. The [verification strategy](09-testing/STRATEGY.md) separates local evidence from integration and release checks. The planning check passed, including five negative examples. This records assignment only. No application scaffold or production approval exists.
 
-Keep unresolved entry points disabled. Continue the isolated viewer prototype independently.
+Keep unresolved entry points disabled. Continue the isolated viewer prototype independently. A [temporary public Pages preview](../research/viewer-prototype/handoff/pages-preview.md) of that prototype records its deployment, checks and removal steps; it is research evidence, not an approved release.
 
 ## Architecture and security review
 
