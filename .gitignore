@@ -26,9 +26,43 @@ profile.cov
 go.work
 go.work.sum
 
-# env file
+# Local configuration and logs
 .env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.log
+*.local
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Node, Vue and browser tests
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Python research tools
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local caches, scratch output and editor files
+.cache/
+tmp/
+.tmp/
+*.pid
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
