@@ -1,0 +1,17 @@
+{
+    "name": "lumio",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "apps/web",
+        "apps/admin"
+    ],
+    "scripts": {
+        "build": "npm run build --workspaces",
+        "test": "node --test scripts/frontend/check-manifest.test.mjs",
+        "typecheck": "npm run typecheck --workspaces"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    }
+}
