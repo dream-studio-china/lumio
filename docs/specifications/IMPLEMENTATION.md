@@ -1,6 +1,6 @@
 # Implementation sequence and acceptance
 
-Proposed · 2026-12-12. No production task has started. Use the [engineering guide](../13-development/ENGINEERING.md), [verification strategy](../09-testing/STRATEGY.md) and [architecture review](ARCHITECTURE_REVIEW.md). The first milestone demonstrates an eligible guest playing one reviewed free title and then losing access after withdrawal. A second milestone adds an explicitly purchased title and a reversal.
+2026-12-13 · TASK-28 [awaits owner acceptance](TASK_28_ACCEPTANCE.md); later tasks remain proposed. Use the [engineering guide](../13-development/ENGINEERING.md), [verification strategy](../09-testing/STRATEGY.md) and [architecture review](ARCHITECTURE_REVIEW.md). The first milestone demonstrates an eligible guest playing one reviewed free title and then losing access after withdrawal. A second milestone adds an explicitly purchased title and a reversal.
 
 ## Before the first production change
 
@@ -34,15 +34,27 @@ Each row owns delivery of its listed actions. Domain write ownership remains wit
 
 **Owner scope decision · 2026-12-12.** Restrict the first change to the foundation, local health checks and test-only handlers. Defer all business routes, client generation and real credential integration to the relevant task reviews. The [open API inventory](../04-design/API_DESIGN.md#open-contract-inventory) stays disabled. The owner accepts the isolated PostgreSQL 18.7 container results for the database prerequisite; the unverified macOS `native.sh` path is not a blocker. This scope decision does not accept any ADR or replace independent review and approval of the first production change.
 
-**2026-12-13 update:** The [owner exception](ARCHITECTURE_REVIEW.md#task-28-first-change-review) supersedes the external review requirement for this task only. Preparation ends here until the owner explicitly starts coding.
+**2026-12-13 update:** The [owner exception](ARCHITECTURE_REVIEW.md#task-28-first-change-review) supersedes the external review requirement for this task only. The owner subsequently authorized implementation of the scoped foundation, starting with step 1. This is not acceptance or authorization to deploy.
 
 Implementation order after authorization:
 
-1. **Build without serving.** Verify the [starter revision and checksum](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery). Preserve the layout in one `apps/core` Go module without research imports. Disable sample routes, migrations and background work. Pin the Vue 3 dependencies, type-check and verify the build manifest without serving assets.
+1. **Build without serving.** Verify the [starter revision and checksum](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery). Keep one backend-only `apps/core` Go module without research imports. Disable sample routes, migrations and background work. Per the [owner's revised frontend direction](../adr/011-frontend-boundaries.md), pin, type-check and verify independent React builds for `apps/web` and `apps/admin` without serving assets.
 2. **Validate configuration and errors before opening a listener.** Reject invalid keys, debug mode and non-loopback settings. Construct five-field logs from trusted sources. Test forged IDs, malformed records, panic recovery and partial writes. Detect loss and stop appending to a damaged sink without raw fallback output.
 3. **Expose only literal local `GET /up`.** Enforce the guard before framework dispatch. Check the route inventory and direct requests, including `HEAD`, `OPTIONS *`, encoded paths, queries and seeded static files. Health must not contact a database or provider.
 4. **Prove isolation.** Use test-only handlers for scoped access, revocation and authority failure. Exercise repeatable migrations and forced rollback in disposable PostgreSQL 18.7 schemas. Verify zero surviving writes through a fresh connection.
 5. **Hand back for owner acceptance.** Rebuild from clean state, exercise teardown and rollback, and provide exact versions, commands, failures and fresh code and security review findings. Do not enable business operations or advance automatically to TASK-29.
+
+#### Step 3 ingress contract
+
+Keep the framework's internal `GET|HEAD /up` registration only behind a single guarded listener. A literal `GET /up` invokes the framework with a fresh internal request, not the caller's headers, body or host. Translate internal health success to an empty 204; never forward framework content or headers. All other methods and request targets reaching the guard get an empty 404, including `HEAD /up`, `OPTIONS *` and `/up?`. Parser failures before dispatch are not application responses.
+
+Check the internal inventory and the listening process separately. A framework upgrade that adds a route or serving path requires renewed review. Do not expose a second listener, a framework CLI or a static mount to work around the guard. See the [failure cases](ARCHITECTURE_REVIEW.md#task-28-first-change-review).
+
+#### Step 4 isolation contract
+
+Use a separate test kernel, not the health application, for the [channel authorization checks](../06-security/AUTHORIZATION.md#des-20-decision-contract). For `submission.edit`, vary one server-side fact at a time, including membership, realm, channel, role, authorship and editability. Reuse the same credential across revocation, suspension and authority outages. Compare protected effect counts before and after each request; a denial must produce zero change even after a successful request. These synthetic checks are not evidence of distributed revocation.
+
+For persistence, use disposable PostgreSQL 18.7 test state only. Distinguish a successful replay from a migration that silently failed to run. Observe both schema and row changes inside the failing transaction, then verify the committed baseline and migration history through a new connection. A skipped database test is not a pass.
 
 ### TASK-29 · Identity and sessions
 

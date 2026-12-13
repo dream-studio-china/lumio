@@ -16,6 +16,10 @@ Proposed · 2026-12-12 · DES-28. The [implementation plan](../specifications/IM
 
 ## Checks available now
 
+Run [frontend checks](../13-development/ENGINEERING.md#frontend-builds) from the repository root, separately from Core. Check each workspace's HTML entry, manifest and bundle in its own output tree. A successful build does not demonstrate staff authorization. The historical Vue navigation probe does not exercise these React clients.
+
+Run the [Core build checks](../../apps/core/README.md#build-and-check) from `apps/core`. At TASK-28 step 3, check the effective framework inventory separately from the loopback HTTP surface. The kernel can answer HEAD internally; a HEAD success at the listener is a failure. The [process test](../../apps/core/health_integration_test.go) uses synthetic settings, seeded public files and a loopback connection counter for the supplied database, Redis and tracing endpoints. This is not a system-wide audit of network or filesystem access. Request error tests use in-memory recorders and manifest tests use isolated files. Do not count the research probes as application integration tests.
+
 Run from the repository root. The [API review](../specifications/API_REVIEW.md) defines the disposable Python environment for the contract and replay checks. The planning and authorization checks require only the standard library.
 
 ```sh

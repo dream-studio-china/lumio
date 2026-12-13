@@ -1,6 +1,6 @@
 # Architecture and security review for implementation planning
 
-2026-12-12 · TASK-25 · Working review, pending independent review and owner approval. No production work authorized. See [status](../STATUS.md), [architecture](../02-architecture/HLD.md), [threat model](../06-security/THREAT_MODEL.md) and [decision register](../adr/README.md).
+2026-12-13 · TASK-25 · Working review. Only the [TASK-28 foundation](#task-28-first-change-review) is authorized for implementation. See [status](../STATUS.md), [architecture](../02-architecture/HLD.md), [threat model](../06-security/THREAT_MODEL.md) and [decision register](../adr/README.md).
 
 ## Recommendation
 
@@ -20,7 +20,7 @@ Prioritize one creator submitting a revision and one eligible guest playing the 
 
 ## Decision proposals
 
-These are reviewer recommendations for the [ten open ADRs](../adr/README.md). Each alternative remains available. An accepted record needs the approver, date, evidence, consequences and rollback plan.
+These are reviewer recommendations for [ADR-001 through ADR-010](../adr/README.md). Each alternative remains available. An accepted record needs the approver, date, evidence, consequences and rollback plan.
 
 | ADR | Proposed starting point and trade-off | What would change the choice or require recovery |
 |---|---|---|
@@ -40,7 +40,7 @@ These are reviewer recommendations for the [ten open ADRs](../adr/README.md). Ea
 | Boundary | Current disposition | Evidence needed |
 |---|---|---|
 | Independent UI prototype and isolated research | Continue | Keep synthetic identities, media and funds. Treat UI state as untrusted. |
-| First production change | Pending | Resolve or explicitly scope the API inventory with reviewers, validate operation-specific samples, review physical schema and credential transport, complete relevant experiments, and record architecture, security and owner decisions. No implicit approval through passing tests. |
+| First production change | TASK-28 implementation only | Business operations, persistent schemas and credential integration remain excluded. Record acceptance separately. No implicit approval through passing tests. |
 | Paid access and settlement | Pending | Resolve ADR-005 through ADR-008 and ADR-010 for affected flows. Review provider, permissions, refund, reconciliation and manual settlement evidence. |
 | Public rollout | Pending | Confirm market rules, ratings, age controls, archival retention, distribution eligibility and budget. Measure real devices, recovery, regional load and revocation. |
 
@@ -48,13 +48,13 @@ Next, review physical storage and transactional guards for findings A and D agai
 
 ## TASK-28 first change review
 
-**Owner decision · 2026-12-13 · TASK-28 only.** The owner waived the external architecture and security review prerequisites for the [local foundation](IMPLEMENTATION.md#task-28--core-foundation), replacing external sign-off with owner acceptance. Neither independent review was performed. Retain architecture and security analysis, fresh AI cross-review, tests and explicit owner acceptance. AI findings remain advisory. The owner requested preparation only; implementation has not been authorized.
+**Owner decision · 2026-12-13 · TASK-28 only.** The owner waived the external architecture and security review prerequisites for the [local foundation](IMPLEMENTATION.md#task-28--core-foundation), replacing external sign-off with owner acceptance. Neither independent review was performed. Retain architecture and security analysis, fresh AI cross-review, tests and explicit owner acceptance. AI findings remain advisory.
 
 This exception covers REQ-04 and REQ-11, DES-27 and DES-28 only. Use the [original checklists](TASK_28_HANDOFF.md) for evidence snapshot `a98cd78`, including the earlier `9021fa8` evidence. The exception does not accept an ADR or apply to TASK-29, a scope expansion or deployment. Restore the normal review requirements at that boundary.
 
 | Review question | Proposed boundary and acceptance check |
 |---|---|
-| What can the application serve? | Preserve the pinned starter layout in `apps/core`, not its sample registrations. Bind only to loopback. Allow local `GET /up` with no version, settings or dependency details. Inspect the full route inventory and probe `/`, `/api/version`, test paths and unsupported methods. No welcome page, API, channel, debug or test handler may be reachable. Verify Vue assets as build artifacts, not a public route. |
+| What can the application serve? | Preserve the pinned Go bootstrap in `apps/core`, not its sample registrations. Bind only to loopback. Allow local `GET /up` with no version, settings or dependency details. Inspect the full route inventory and probe `/`, `/api/version`, test paths and unsupported methods. No welcome page, API, channel, debug or test handler may be reachable. Verify Web and Admin assets as separate build artifacts, not public routes. |
 | What can it change? | No business tables, seed data, schedules, jobs, external providers or live credentials. Boot and health must not mutate storage. Exercise migrations only in disposable test schemas: apply, replay, inject failure and verify no surviving changes from a fresh connection. See [PostgreSQL 18.7](../../research/laravel-go/phase1-postgres.md). |
 | What happens on failure? | Reject invalid configuration before listening. Generate a fresh request ID at ingress; never trust a caller-supplied ID. Return a generic error and the same ID as the associated log record. Keep scoped authorization tests outside the application route table. Require zero protected entries for denial or authority outage. |
 | What can leave the process? | Construct log records from time, severity, a fixed event code, validated status and the server-generated ID only. Drop raw messages, error values, stacks, arbitrary attributes and request data. This sacrifices diagnostic detail but avoids depending on known marker values. The [default logging control](../../research/laravel-go/phase1-runtime.md) exposed error and panic text. Do not copy its test filter into Core. |
@@ -62,7 +62,7 @@ This exception covers REQ-04 and REQ-11, DES-27 and DES-28 only. Use the [origin
 
 Targeted checks from advisory review (not independent sign-off):
 
-- Build one Core module without research imports. Verify starter revision and checksum, strict TypeScript checks and the Vue manifest. Probe static paths too: no asset delivery, redirects or SPA fallback. Health must work without database or provider access.
+- Build one Core module without research imports or Node. Verify starter revision and checksum, strict TypeScript checks and separate React manifests for Web and Admin. Probe static paths too: no asset delivery, redirects or SPA fallback. Health must work without database or provider access.
 - Parse every enabled output with duplicate-key detection. Enforce exact types and trusted field sources even when nested groups or inherited attributes supply reserved names. Include framework startup and HTTP server errors. Never emit source paths or enable debug output.
 - Send concurrent requests with duplicate, malformed and reused IDs. Match each new ID across response header, error body and failure log. After an allowed test request, revoke membership or suspend the channel and retry with identical credentials. Assert no further handler entries, cache reads, key access or writes.
 
@@ -76,8 +76,8 @@ Rollback: stop the local process, remove only its disposable test state and gene
 |---|---|
 | External architecture review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
 | External security review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
-| Owner authorization to start coding | Pending explicit instruction. Stop after preparation. |
-| Owner acceptance of the implemented foundation | Not yet applicable. Present the tested revision, reproduction steps, cross-review findings, unresolved risks and rollback evidence after implementation. |
+| Owner authorization to start coding | Granted 2026-12-13 for TASK-28 only. The owner explicitly instructed the team to commit the preparation changes (`c511554`) and start coding. |
+| Owner acceptance of the implemented foundation | Pending. See the [local acceptance record](TASK_28_ACCEPTANCE.md) for scope, checks and limitations. |
 
 ## Review evidence
 

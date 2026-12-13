@@ -15,7 +15,7 @@ The local archive contains this sheet, the listed engineering documents and the 
 ## Architecture checklist
 
 - [ ] **A1 — Effective entry point.** Compare the [health control and strict variant](../../research/laravel-go/health-probe/README.md). Decide whether retaining the internal `GET|HEAD` registration is acceptable when only literal `GET /up` reaches it. Identify every serving path that must apply the guard. Check storage mounts, static delivery, debug mode and listener configuration.
-- [ ] **A2 — Module and build.** Check [engineering boundaries](../13-development/ENGINEERING.md) and the [Vue experiment](../../research/laravel-go/phase0-browser.md). Require one Core module, no research imports, no active sample jobs or routes, and a reproducible type-checked Vue build without public delivery.
+- [ ] **A2 — Module and build.** Check [engineering boundaries](../13-development/ENGINEERING.md) and the [revised client direction](../adr/011-frontend-boundaries.md). Require one backend-only Core module, no research imports, no active sample jobs or routes, and separate reproducible type-checked React builds without public delivery.
 - [ ] **A3 — State and rollback.** Inspect [PostgreSQL 18.7 evidence](../../research/laravel-go/phase1-postgres.md). Verify that only test schemas are disposable, boot requires no database, and reverting the scaffold needs no business data migration. Host-native execution is not required for this scope.
 
 ## Security checklist

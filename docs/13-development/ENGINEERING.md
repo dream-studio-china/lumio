@@ -10,7 +10,8 @@ Keep a single repository and a modular Laravel Go Core. Introduce a directory wi
 |---|---|---|
 | apps/core | Laravel Go entry points, business commands, persistence, policies, publisher and durable job coordination | Sole business database owner. Never proxy media or return clear keys from Core. |
 | apps/core/internal | Business packages named for their [domain owners](../03-domain/DOMAIN_MODEL.md#des-16-module-ownership), plus focused cross-module use cases | Keep one Go module initially. A domain package owns its writes and public operations. |
-| Core starter resources | Vue 3 and TypeScript viewer, studio and staff entry points with Tailwind CSS | The [starter probe](../../research/laravel-go/README.md#test-55--starter-and-vue-delivery) verified Vue bundle delivery, and the [browser probe](../../research/laravel-go/phase0-browser.md) mounted it in Chrome with Inertia navigation. Safari and authenticated journeys remain unverified. Separate staff ingress and bundles. UI visibility conveys no permission. |
+| apps/web | React and TypeScript viewer and creator application | Independent HTML entry and build. No staff code or Core templates. |
+| apps/admin | React and TypeScript staff application | Separate bundle and future staff ingress. UI visibility conveys no permission; Core must check every staff action. |
 | apps/worker | Go media executor, FFprobe and FFmpeg | Receives job-scoped capabilities. No Core database, general queue credentials or release writes. |
 | apps/edge | TypeScript delivery authorization, encrypted object cache and origin resolution | Authorize each request before lookup. Only encrypted immutable assets can be shared. |
 | apps/keyserver | Key Service and protected key responses | Recheck current Core approval. Separate job and playback credentials. Never share a clear-key cache. |
@@ -19,6 +20,19 @@ Keep a single repository and a modular Laravel Go Core. Introduce a directory wi
 | research | Independent experiments and visual references | No application imports. Translate validated behavior into tests before replacing a fixture. |
 
 Defer a root Go workspace and shared packages until a second module demonstrates a concrete need. Keep API schemas under [contracts](../04-design/API_DESIGN.md). Generate transport types only after the relevant operations are reviewed. Never share ORM entities between processes.
+
+## Frontend builds
+
+Run from the repository root with Node 22.23.1 and npm 10.9.8. Install once, then build either workspace or both. Keep the research prototype outside the workspace.
+
+```sh
+npm ci --include=dev --ignore-scripts --no-audit --no-fund
+npm test
+npm run build --workspace apps/web
+npm run build --workspace apps/admin
+```
+
+`npm run build` checks both applications. Each owns its `dist/` tree. Neither build starts a server or places assets in Core. Build evidence does not establish browser compatibility or staff access control. See [ADR-011](../adr/011-frontend-boundaries.md).
 
 ## Dependencies and ownership
 
