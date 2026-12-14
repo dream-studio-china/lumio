@@ -6,7 +6,7 @@
 
 On 2026-12-14 the owner accepted the [local foundation](specifications/TASK_28_ACCEPTANCE.md#owner-decision) at `fe842c0` and explicitly retained independent architecture and security review for TASK-29. The [review handoff](specifications/TASK_29_HANDOFF.md) scopes the first proposed change. Work is limited to offline models and documentation pending review and implementation approval. No identity route, credential, database migration or client integration is enabled.
 
-The [three offline models](../research/identity/README.md) passed 40 tests on Python 3.14.6. The corrected mass-revocation model rejected a substituted logout action without terminating either session. Native PostgreSQL registration races, credential transport and both independent reviews remain outstanding.
+The [three offline models](../research/identity/README.md) passed 40 tests on Python 3.14.6. The corrected mass-revocation model rejected a substituted logout action without terminating either session. The [PostgreSQL 18.7 experiment](../research/identity/README.md#native-registration-experiment) passed nine registration cases twice on a reduced schema. Credential transport, command replay and both independent reviews remain outstanding.
 
 ## Phase 1 · Core foundation
 
