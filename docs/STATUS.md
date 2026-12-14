@@ -1,10 +1,16 @@
-# Lumio project status · 2026-12-13
+# Lumio project status · 2026-12-14
 
-**TASK-28 awaits owner acceptance. No release is authorized.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
+**TASK-28 accepted. TASK-29 is in isolated research. No release is authorized.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
+
+## TASK-29 · Identity and sessions
+
+On 2026-12-14 the owner accepted the [local foundation](specifications/TASK_28_ACCEPTANCE.md#owner-decision) at `fe842c0` and explicitly retained independent architecture and security review for TASK-29. The [review handoff](specifications/TASK_29_HANDOFF.md) scopes the first proposed change. Work is limited to offline models and documentation pending review and implementation approval. No identity route, credential, database migration or client integration is enabled.
+
+The [three offline models](../research/identity/README.md) passed 40 tests on Python 3.14.6. The corrected mass-revocation model rejected a substituted logout action without terminating either session. Native PostgreSQL registration races, credential transport and both independent reviews remain outstanding.
 
 ## Phase 1 · Core foundation
 
-On 2026-12-13 the owner authorized coding after the scope record in `c511554`. [Core](../apps/core/README.md) now exposes only a [local health check](specifications/IMPLEMENTATION.md#step-3-ingress-contract), not business routes or static assets. Both external reviews were waived, not passed. [Step 5: owner acceptance](specifications/TASK_28_ACCEPTANCE.md) remains pending.
+On 2026-12-13 the owner authorized coding after the scope record in `c511554`. [Core](../apps/core/README.md) now exposes only a [local health check](specifications/IMPLEMENTATION.md#step-3-ingress-contract), not business routes or static assets. Both external reviews were waived for TASK-28 only, not passed.
 
 **Frontend direction · 2026-12-13.** The owner replaced the step 1 Vue scaffold with [separate React and TypeScript applications](adr/011-frontend-boundaries.md) for Web and Admin. The earlier Vue results below do not validate either new client. Core is backend-only.
 
@@ -35,7 +41,7 @@ The final [runtime probe](../research/laravel-go/phase1-runtime.md) passed 14 sc
 | Foundation | Clean Go build, invalid key rejection, loopback HTTP, Vue mounting and migration rollback, replay and contention on isolated PostgreSQL [16.14](../research/laravel-go/phase0-database.md) and [18.7](../research/laravel-go/phase1-postgres.md) | Review the logging policy before adopting the starter. Host-native [native.sh](../research/laravel-go/native.sh) remains unverified after a shared memory denial; it is not required for TASK-28. |
 | Contracts and data | Planning, authorization, schema, event replay, database integrity and embedded publication checks passed again | Verify real handlers and adapters. Review the [open inventory](04-design/API_DESIGN.md#open-contract-inventory) and the physical design for the selected scope. |
 | Media and playback | Encrypted ladder, missing-key and local HTTP playback tests passed again | Browser playback, real storage, isolated workers, distributed enforcement and operational readiness require separate evidence. |
-| Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Owner acceptance remains pending. Normal review requirements apply beyond TASK-28. No ADR has been accepted. |
+| Governance | [Architecture review](specifications/ARCHITECTURE_REVIEW.md) and [decision proposals](adr/README.md) available | Owner acceptance covers only TASK-28. Normal review requirements apply beyond it. No ADR has been accepted. |
 
 ## Development plan
 

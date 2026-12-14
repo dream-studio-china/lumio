@@ -1,6 +1,6 @@
 # Implementation sequence and acceptance
 
-2026-12-13 · TASK-28 [awaits owner acceptance](TASK_28_ACCEPTANCE.md); later tasks remain proposed. Use the [engineering guide](../13-development/ENGINEERING.md), [verification strategy](../09-testing/STRATEGY.md) and [architecture review](ARCHITECTURE_REVIEW.md). The first milestone demonstrates an eligible guest playing one reviewed free title and then losing access after withdrawal. A second milestone adds an explicitly purchased title and a reversal.
+2026-12-14 · TASK-28 [accepted](TASK_28_ACCEPTANCE.md); TASK-29 research in progress. Use the [engineering guide](../13-development/ENGINEERING.md), [verification strategy](../09-testing/STRATEGY.md) and [architecture review](ARCHITECTURE_REVIEW.md). The first milestone demonstrates an eligible guest playing one reviewed free title and then losing access after withdrawal. A second milestone adds an explicitly purchased title and a reversal.
 
 ## Before the first production change
 
@@ -57,6 +57,8 @@ Use a separate test kernel, not the health application, for the [channel authori
 For persistence, use disposable PostgreSQL 18.7 test state only. Distinguish a successful replay from a migration that silently failed to run. Observe both schema and row changes inside the failing transaction, then verify the committed baseline and migration history through a new connection. A skipped database test is not a pass.
 
 ### TASK-29 · Identity and sessions
+
+**Owner decision · 2026-12-14.** Retain [independent architecture and security review](TASK_29_HANDOFF.md) before production implementation. The TASK-28 exception ended with its acceptance. Start with isolated research, not changes to `apps/`.
 
 Implement Identity and the default-channel creation boundary. Begin with guest bootstrap and one verified test adapter for the account journey. Keep unverified methods disabled. Test challenge purpose, account suspension, concurrent registration, one default membership and recovery invalidating the prior generation. Include an expired guest and a revoked session. Provider and locale support remain required for full REQ-25 acceptance.
 

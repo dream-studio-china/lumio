@@ -22,6 +22,7 @@ Start with [project status](STATUS.md) and the [product requirements](00-project
 | Research | [Feasibility](01-research/FEASIBILITY.md) records framework, distribution, pricing, and local findings. |
 | Engineering | [Repository layout and coding rules](13-development/ENGINEERING.md), [verification strategy](09-testing/STRATEGY.md) and [ordered development tasks](specifications/IMPLEMENTATION.md) |
 | Local foundation | [TASK-28 owner acceptance record](specifications/TASK_28_ACCEPTANCE.md) |
+| Identity and sessions | [TASK-29 independent review handoff](specifications/TASK_29_HANDOFF.md) |
 | Delivery | [Week one](specifications/WEEK_01.md) defines isolated experiments, dependencies, and acceptance criteria. |
 | Implementation planning | [Architecture and security review](specifications/ARCHITECTURE_REVIEW.md) records findings, ADR proposals and remaining evidence. |
 | Decisions | [ADR register](adr/README.md) lists alternatives and evidence required. |

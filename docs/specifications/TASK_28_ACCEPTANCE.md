@@ -1,6 +1,6 @@
 # TASK-28 · Local foundation acceptance
 
-**Owner decision pending.** This record covers the [five foundation steps](IMPLEMENTATION.md#task-28--core-foundation), not deployment or TASK-29. The [review exception](ARCHITECTURE_REVIEW.md#task-28-first-change-review) waived two external reviews for this task only. AI findings are advisory. Retain the [original checklist](TASK_28_HANDOFF.md) as history.
+**Accepted by the project owner on 2026-12-14.** This record covers the [five foundation steps](IMPLEMENTATION.md#task-28--core-foundation), not deployment or TASK-29. The [review exception](ARCHITECTURE_REVIEW.md#task-28-first-change-review) waived two external reviews for this task only. AI findings are advisory. Retain the [original checklist](TASK_28_HANDOFF.md) as history.
 
 ## Candidate and reproduction
 
@@ -52,4 +52,4 @@ Final AI review identified an unexercised source rollback, ambiguous HTML and mi
 
 ## Owner decision
 
-Accept only the local foundation or return specific findings for correction. Record the decision, date and candidate identifier separately. Acceptance would not approve an ADR, release, new route, provider credential, business migration or subsequent task.
+On 2026-12-14 the owner explicitly accepted the local foundation through `fe842c0d2df99531fa01ff05f093a98078b48cb4`. Its 36 application inputs matched the tested digest above. Acceptance does not approve an ADR, release, new route, provider credential, business migration or subsequent task. The owner retained both independent reviews for [TASK-29](TASK_29_HANDOFF.md).

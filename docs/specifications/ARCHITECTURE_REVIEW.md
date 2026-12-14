@@ -77,7 +77,8 @@ Rollback: stop the local process, remove only its disposable test state and gene
 | External architecture review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
 | External security review | Waived by owner on 2026-12-13 for TASK-28 only; not performed. |
 | Owner authorization to start coding | Granted 2026-12-13 for TASK-28 only. The owner explicitly instructed the team to commit the preparation changes (`c511554`) and start coding. |
-| Owner acceptance of the implemented foundation | Pending. See the [local acceptance record](TASK_28_ACCEPTANCE.md) for scope, checks and limitations. |
+| Owner acceptance of the implemented foundation | Accepted on 2026-12-14 through `fe842c0`. See the [local acceptance record](TASK_28_ACCEPTANCE.md) for scope, checks and limitations. |
+| TASK-29 independent reviews | Both required by the owner on 2026-12-14. [Review handoff](TASK_29_HANDOFF.md); no implementation approval inferred. |
 
 ## Review evidence
 
