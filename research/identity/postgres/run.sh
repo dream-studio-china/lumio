@@ -30,6 +30,19 @@ PASS race_deadline_after_lock
 PASS race_deadline_identity_wait
 PASS race_rollback_releases_contender
 PASS injected_failure_retry
+PASS command_contract
+PASS race_command_duplicate
+PASS race_command_conflict
+PASS command_rollback_release
+PASS command_injected_failure_retry
+PASS command_authority_revocation
+PASS command_natural_uniqueness
+PASS session_resolution_and_end
+PASS session_revoke_all_generation
+PASS recovery_generation_invalidation
+PASS race_recovery_challenges
+PASS race_recovery_and_revoke_all
+PASS recovery_deadline_after_lock
 PASS relation and key checks
 PASS cleanup: fixture schema absent'
 
