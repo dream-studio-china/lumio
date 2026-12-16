@@ -1,4 +1,4 @@
-# Lumio project status · 2026-12-14
+# Lumio project status · 2026-12-15
 
 **TASK-28 accepted. TASK-29 is in isolated research. No release is authorized.** The [planning baseline](LUMIO_PROJECT_CONTEXT.md) predates the application, approved designs, and accepted ADRs. The two original Word cost proposals have not been independently checked.
 
@@ -6,7 +6,7 @@
 
 On 2026-12-14 the owner accepted the [local foundation](specifications/TASK_28_ACCEPTANCE.md#owner-decision) at `fe842c0` and explicitly retained independent architecture and security review for TASK-29. The [review handoff](specifications/TASK_29_HANDOFF.md) scopes the first proposed change. Work is limited to offline models and documentation pending review and implementation approval. No identity route, credential, database migration or client integration is enabled.
 
-The [three offline models](../research/identity/README.md) passed 40 tests on Python 3.14.6. The corrected mass-revocation model rejected a substituted logout action without terminating either session. The [PostgreSQL 18.7 experiment](../research/identity/README.md#native-registration-experiment) passed nine registration cases twice on a reduced schema. Credential transport, command replay and both independent reviews remain outstanding.
+The [five offline models](../research/identity/README.md) passed 72 tests on Python 3.14.6, including the credential transport and command idempotency boundaries. Review corrected reconstructible credentials, mutable request digests, cross-context CSRF acceptance and duplicate security headers. The [loopback HTTP and browser experiment](../research/identity/README.md#real-http-and-browser-transport) passed 29 raw HTTP tests and two consecutive headless Chrome runs on loopback, covering issued headers, cookie attributes and expiry, origin/CSRF rejection, proof-delivery no-reuse, credential redaction and cleanup. The [PostgreSQL 18.7 experiment](../research/identity/README.md#native-postgresql-experiments) passed twenty-two cases twice on a reduced schema: nine registration, seven command-identity and six session/recovery-generation cases, including real command-identity lock waits, completion-time authority rechecks after lock waits, account suspension and outage handling, stale-generation sign-in rejection, and concurrent recovery or mass revocation serialization. The [review candidate](specifications/TASK_29_HANDOFF.md#review-candidate) consolidates the evidence manifest, pinned design/security inputs, reproduction commands, partial TEST coverage, advisory pre-review corrections and open decisions. Public HTTP/TLS behavior, production routes and both independent reviews remain outstanding; no production implementation is authorized.
 
 ## Phase 1 · Core foundation
 
